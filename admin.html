@@ -33,7 +33,7 @@
       <div class="field"><label for="password">PASSWORD</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200"></div>
       <button class="primary" id="loginButton" type="submit">Secure sign in</button>
       <div class="error" id="loginError" role="alert"></div>
-      <div class="login-foot">Protected by Firebase Authentication, App Check and server-side rate limiting.</div>
+      <div class="login-foot">Protected by Firebase Authentication, server-side rate limiting and private database rules.</div>
     </form>
   </section>
 
@@ -73,13 +73,11 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
     import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence, getIdTokenResult } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { getDatabase, ref, query, orderByChild, limitToLast, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 
-    const DATABASE_URL = "REPLACE_WITH_REALTIME_DATABASE_URL";
-    const APP_CHECK_SITE_KEY = "REPLACE_WITH_RECAPTCHA_V3_SITE_KEY";
+    const DATABASE_URL = "https://priya-portfolio-7fa34-default-rtdb.firebaseio.com";
     const firebaseConfig = {
       apiKey: "AIzaSyDR3oUjIpPPwty8kEX4pFQC0DPE5K5Tr8",
       authDomain: "priya-portfolio-7fa34.firebaseapp.com",
@@ -101,14 +99,10 @@
     };
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    if (DATABASE_URL.includes('REPLACE_') || APP_CHECK_SITE_KEY.includes('REPLACE_')) {
-      loginError.textContent = 'Setup required: add the Realtime Database URL and App Check site key in admin.html.';
-      loginButton.disabled = true;
-      throw new Error('Firebase setup placeholders remain in admin.html.');
-    }
-
+    // This project already has its Realtime Database URL configured.
+    // App Check/reCAPTCHA is intentionally not used in this build.
+    try {
     const app = initializeApp(firebaseConfig);
-    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
     const auth = getAuth(app);
     const database = getDatabase(app, DATABASE_URL);
     const functions = getFunctions(app, 'asia-south1');
@@ -284,10 +278,15 @@
         document.getElementById('password').value = '';
         await signInWithCustomToken(auth, result.data.customToken);
       } catch (error) {
-        console.error(error);
-        loginError.textContent = error?.code === 'functions/resource-exhausted'
+        console.error('Admin sign-in failed:', error);
+        const code = error?.code || '';
+        loginError.textContent = code === 'functions/resource-exhausted'
           ? 'Too many login attempts. Try again after 15 minutes.'
-          : 'Sign-in failed. Check your credentials and try again.';
+          : code === 'functions/not-found'
+            ? 'Admin login service is not deployed yet. Run: firebase deploy --only functions'
+            : code === 'functions/unauthenticated'
+              ? 'Username or password is incorrect.'
+              : 'Could not reach the admin service. Check Firebase Functions deployment and try again.';
       } finally {
         loginButton.disabled = false;
         loginButton.textContent = 'Secure sign in';
@@ -299,6 +298,11 @@
       await signOut(auth);
       showLogin('You have been signed out.');
     });
+    } catch (error) {
+      console.error('Admin Firebase initialization failed:', error);
+      loginButton.disabled = true;
+      loginError.textContent = 'Firebase could not initialize. Check the database URL, Firebase project configuration, and browser console.';
+    }
   </script>
 </body>
 </html>
