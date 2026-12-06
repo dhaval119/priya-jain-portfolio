@@ -33,7 +33,7 @@
       <div class="field"><label for="password">PASSWORD</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200"></div>
       <button class="primary" id="loginButton" type="submit">Secure sign in</button>
       <div class="error" id="loginError" role="alert"></div>
-      <div class="login-foot">Protected by Firebase Authentication, server-side rate limiting and private Cloud Firestore rules.</div>
+      <div class="login-foot">Protected by Firebase Authentication and private Cloud Firestore rules.</div>
     </form>
   </section>
 
@@ -73,9 +73,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence, getIdTokenResult } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import { getFirestore, collection, doc, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDR3oUjIpPPwty8kEX4pFQC0DPE5K5Tr8",
@@ -91,6 +90,8 @@
     const dashboardView = document.getElementById('dashboardView');
     const loginError = document.getElementById('loginError');
     const loginButton = document.getElementById('loginButton');
+    const ADMIN_USERNAME = 'priyajain';
+    const ADMIN_EMAIL = 'priyajain@priya-portfolio-7fa34.firebaseapp.com';
     const formatDate = value => value ? new Date(Number(value)).toLocaleString() : '—';
     const formatDuration = value => {
       const s = Math.max(0, Math.floor(Number(value) || 0));
@@ -102,8 +103,6 @@
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const firestore = getFirestore(app);
-      const functions = getFunctions(app, 'asia-south1');
-      const adminLogin = httpsCallable(functions, 'adminLogin');
       await setPersistence(auth, browserSessionPersistence);
 
       let charts = {};
@@ -263,8 +262,7 @@
       onAuthStateChanged(auth, async user => {
         if (!user) { showLogin(); return; }
         try {
-          const token = await getIdTokenResult(user, true);
-          if (user.uid !== 'priya-portfolio-admin' || token.claims.admin !== true) {
+          if ((user.email || '').toLowerCase() !== ADMIN_EMAIL) {
             await signOut(auth);
             showLogin('This account is not authorized for the admin dashboard.');
             return;
@@ -285,19 +283,19 @@
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
         try {
-          const result = await adminLogin({ username, password });
+          if (username !== ADMIN_USERNAME) {
+            throw new Error('Invalid username or password.');
+          }
+          await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
           document.getElementById('password').value = '';
-          await signInWithCustomToken(auth, result.data.customToken);
         } catch (error) {
           console.error('Admin sign-in failed:', error);
           const code = error?.code || '';
-          loginError.textContent = code === 'functions/resource-exhausted'
-            ? 'Too many login attempts. Try again after 15 minutes.'
-            : code === 'functions/not-found'
-              ? 'Admin login service is not deployed yet. Run: firebase deploy --only functions'
-              : code === 'functions/unauthenticated'
-                ? 'Username or password is incorrect.'
-                : 'Could not reach the admin service. Check Firebase Functions deployment and try again.';
+          loginError.textContent = code === 'auth/too-many-requests'
+            ? 'Too many login attempts. Try again later.'
+            : code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || !code
+              ? 'Username or password is incorrect.'
+              : 'Could not sign in. Check that Email/Password sign-in is enabled in Firebase Authentication.';
         } finally {
           loginButton.disabled = false;
           loginButton.textContent = 'Secure sign in';
