@@ -33,7 +33,7 @@
       <div class="field"><label for="password">PASSWORD</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200"></div>
       <button class="primary" id="loginButton" type="submit">Secure sign in</button>
       <div class="error" id="loginError" role="alert"></div>
-      <div class="login-foot">Protected by Firebase Authentication, server-side rate limiting and private database rules.</div>
+      <div class="login-foot">Protected by Firebase Authentication, server-side rate limiting and private Cloud Firestore rules.</div>
     </form>
   </section>
 
@@ -43,7 +43,7 @@
       <div class="top-actions"><span class="live">LIVE DATA</span><span class="muted" id="updatedAt" style="font-size:11px">Connecting…</span><button class="ghost" id="logoutButton">Log out</button></div>
     </div></header>
     <main class="shell main">
-      <div class="heading"><div><h1>Portfolio analytics</h1><p>Visitors, location, page engagement and enquiries.</p></div><div class="meta">Realtime Database · Live updates<br><span id="dataStatus" class="status">Connecting to Firebase…</span></div></div>
+      <div class="heading"><div><h1>Portfolio analytics</h1><p>Visitors, location, page engagement and enquiries.</p></div><div class="meta">Cloud Firestore · Live updates<br><span id="dataStatus" class="status">Connecting to Firebase…</span></div></div>
       <section class="stats">
         <article class="stat"><span>Total visitors</span><strong id="totalVisitors">—</strong><small>Unique browser sessions</small></article>
         <article class="stat"><span>Page views</span><strong id="totalViews">—</strong><small>Portfolio page loads</small></article>
@@ -74,10 +74,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence, getIdTokenResult } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-    import { getDatabase, ref, query, orderByChild, limitToLast, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getFirestore, collection, doc, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 
-    const DATABASE_URL = "https://priya-portfolio-7fa34-default-rtdb.firebaseio.com";
     const firebaseConfig = {
       apiKey: "AIzaSyDR3oUjIpPPwty8kEX4pFQC0DPE5K5Tr8",
       authDomain: "priya-portfolio-7fa34.firebaseapp.com",
@@ -99,209 +98,221 @@
     };
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    // This project already has its Realtime Database URL configured.
-    // App Check/reCAPTCHA is intentionally not used in this build.
     try {
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const database = getDatabase(app, DATABASE_URL);
-    const functions = getFunctions(app, 'asia-south1');
-    const adminLogin = httpsCallable(functions, 'adminLogin');
-    await setPersistence(auth, browserSessionPersistence);
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const firestore = getFirestore(app);
+      const functions = getFunctions(app, 'asia-south1');
+      const adminLogin = httpsCallable(functions, 'adminLogin');
+      await setPersistence(auth, browserSessionPersistence);
 
-    let charts = {};
-    let sessions = [];
-    let events = [];
-    let contacts = [];
-    let newsletters = [];
-    let summary = {};
-    let stopListeners = [];
-    let idleTimer = null;
+      let charts = {};
+      let sessions = [];
+      let events = [];
+      let contacts = [];
+      let newsletters = [];
+      let summary = {};
+      let stopListeners = [];
+      let idleTimer = null;
 
-    function drawChart(id, type, labels, data, label, horizontal = false) {
-      const canvas = document.getElementById(id);
-      const options = {
-        responsive: true,
-        maintainAspectRatio: false,
-        indexAxis: horizontal ? 'y' : 'x',
-        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#120a24', titleColor: '#fff', bodyColor: '#e8def8' } },
-        scales: {
-          x: { ticks: { color: '#a89cbd', maxRotation: 0 }, grid: { color: '#ffffff10' } },
-          y: { ticks: { color: '#a89cbd' }, grid: { color: '#ffffff10' }, beginAtZero: true }
+      function drawChart(id, type, labels, data, label, horizontal = false) {
+        const canvas = document.getElementById(id);
+        const options = {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: horizontal ? 'y' : 'x',
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: '#120a24', titleColor: '#fff', bodyColor: '#e8def8' } },
+          scales: {
+            x: { ticks: { color: '#a89cbd', maxRotation: 0 }, grid: { color: '#ffffff10' } },
+            y: { ticks: { color: '#a89cbd' }, grid: { color: '#ffffff10' }, beginAtZero: true }
+          }
+        };
+        if (charts[id]) {
+          charts[id].data.labels = labels;
+          charts[id].data.datasets[0].data = data;
+          charts[id].data.datasets[0].label = label;
+          charts[id].update();
+        } else {
+          charts[id] = new Chart(canvas, { type, data: { labels, datasets: [{ label, data, borderWidth: 2, borderRadius: 7, tension: .35, fill: type === 'line', backgroundColor: '#8f6bffb8', borderColor: '#c3a9ff', pointBackgroundColor: '#c3a9ff' }] }, options });
         }
-      };
-      if (charts[id]) {
-        charts[id].data.labels = labels;
-        charts[id].data.datasets[0].data = data;
-        charts[id].data.datasets[0].label = label;
-        charts[id].update();
-      } else {
-        charts[id] = new Chart(canvas, { type, data: { labels, datasets: [{ label, data, borderWidth: 2, borderRadius: 7, tension: .35, fill: type === 'line', backgroundColor: '#8f6bffb8', borderColor: '#c3a9ff', pointBackgroundColor: '#c3a9ff' }] }, options });
       }
-    }
 
-    function render() {
-      const ordered = [...sessions].sort((a,b) => (Number(b.lastSeen)||0) - (Number(a.lastSeen)||0));
-      const totalTime = ordered.reduce((sum, s) => sum + (Number(s.totalTimeSec)||0), 0);
-      document.getElementById('totalVisitors').textContent = Number(summary.totalSessions || 0).toLocaleString();
-      document.getElementById('totalViews').textContent = Number(summary.totalPageViews || 0).toLocaleString();
-      document.getElementById('averageTime').textContent = formatDuration(ordered.length ? totalTime / ordered.length : 0);
-      document.getElementById('totalContacts').textContent = Number(summary.contactCount || contacts.length || 0).toLocaleString();
-      document.getElementById('totalNewsletters').textContent = Number(summary.newsletterCount || newsletters.length || 0).toLocaleString();
-      document.getElementById('loadedSessions').textContent = ordered.length.toLocaleString();
-      document.getElementById('updatedAt').textContent = `Updated ${new Date().toLocaleTimeString()}`;
-      document.getElementById('dataStatus').textContent = 'Connected · updates live';
+      function render() {
+        const ordered = [...sessions].sort((a,b) => (Number(b.lastSeen)||0) - (Number(a.lastSeen)||0));
+        const totalTime = ordered.reduce((sum, s) => sum + (Number(s.totalTimeSec)||0), 0);
+        document.getElementById('totalVisitors').textContent = Number(summary.totalSessions || 0).toLocaleString();
+        document.getElementById('totalViews').textContent = Number(summary.totalPageViews || 0).toLocaleString();
+        document.getElementById('averageTime').textContent = formatDuration(ordered.length ? totalTime / ordered.length : 0);
+        document.getElementById('totalContacts').textContent = Number(summary.contactCount || contacts.length || 0).toLocaleString();
+        document.getElementById('totalNewsletters').textContent = Number(summary.newsletterCount || newsletters.length || 0).toLocaleString();
+        document.getElementById('loadedSessions').textContent = ordered.length.toLocaleString();
+        document.getElementById('updatedAt').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+        document.getElementById('dataStatus').textContent = 'Connected · Firestore updates live';
 
-      const now = new Date();
-      const dayLabels = [];
-      const dayCounts = [];
-      for (let i = 6; i >= 0; i--) {
-        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
-        dayLabels.push(day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }));
-        dayCounts.push(ordered.filter(s => {
-          const d = new Date(Number(s.firstSeen)||0);
-          return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === key;
-        }).length);
-      }
-      drawChart('visitsChart', 'line', dayLabels, dayCounts, 'Visitors');
+        const now = new Date();
+        const dayLabels = [];
+        const dayCounts = [];
+        for (let i = 6; i >= 0; i--) {
+          const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+          const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
+          dayLabels.push(day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }));
+          dayCounts.push(ordered.filter(s => {
+            const d = new Date(Number(s.firstSeen)||0);
+            return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === key;
+          }).length);
+        }
+        drawChart('visitsChart', 'line', dayLabels, dayCounts, 'Visitors');
 
-      const countryCounts = {};
-      const sectionTimes = {};
-      const sectionViews = {};
-      ordered.forEach(s => {
-        const country = s.country || 'Unknown';
-        countryCounts[country] = (countryCounts[country] || 0) + 1;
-        Object.entries(s.sections || {}).forEach(([id, item]) => {
-          const label = item?.label || id;
-          sectionTimes[label] = (sectionTimes[label] || 0) + (Number(item?.seconds)||0);
-          sectionViews[label] = (sectionViews[label] || 0) + 1;
+        const countryCounts = {};
+        const sectionTimes = {};
+        const sectionViews = {};
+        ordered.forEach(s => {
+          const country = s.country || 'Unknown';
+          countryCounts[country] = (countryCounts[country] || 0) + 1;
+          Object.entries(s.sections || {}).forEach(([id, item]) => {
+            const label = item?.label || id;
+            sectionTimes[label] = (sectionTimes[label] || 0) + (Number(item?.seconds)||0);
+            sectionViews[label] = (sectionViews[label] || 0) + 1;
+          });
         });
-      });
-      const topCountries = Object.entries(countryCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
-      drawChart('countryChart', 'bar', topCountries.map(x=>x[0]), topCountries.map(x=>x[1]), 'Visitors', true);
-      const topTimes = Object.entries(sectionTimes).sort((a,b)=>b[1]-a[1]).slice(0,8);
-      drawChart('timeChart', 'bar', topTimes.map(x=>x[0]), topTimes.map(x=>Math.round(x[1]/60)), 'Minutes', true);
-      const topSections = Object.entries(sectionViews).sort((a,b)=>b[1]-a[1]).slice(0,8);
-      drawChart('sectionChart', 'bar', topSections.map(x=>x[0]), topSections.map(x=>x[1]), 'Sessions', true);
+        const topCountries = Object.entries(countryCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+        drawChart('countryChart', 'bar', topCountries.map(x=>x[0]), topCountries.map(x=>x[1]), 'Visitors', true);
+        const topTimes = Object.entries(sectionTimes).sort((a,b)=>b[1]-a[1]).slice(0,8);
+        drawChart('timeChart', 'bar', topTimes.map(x=>x[0]), topTimes.map(x=>Math.round(x[1]/60)), 'Minutes', true);
+        const topSections = Object.entries(sectionViews).sort((a,b)=>b[1]-a[1]).slice(0,8);
+        drawChart('sectionChart', 'bar', topSections.map(x=>x[0]), topSections.map(x=>x[1]), 'Sessions', true);
 
-      const visitorRows = document.getElementById('visitorRows');
-      visitorRows.innerHTML = ordered.slice(0,80).map(s => {
-        const sections = Object.entries(s.sections || {}).sort((a,b)=>(Number(b[1]?.seconds)||0)-(Number(a[1]?.seconds)||0)).slice(0,2).map(x=>x[1]?.label || x[0]).join(', ') || '—';
-        const where = [s.city, s.region, s.country].filter(Boolean).join(', ') || 'Unknown';
-        return `<tr><td>${esc(s.ipAddress || '—')}</td><td>${esc(where)}<span class="sub">${esc(s.countryCode || '')}</span></td><td>${esc(formatDate(s.firstSeen))}</td><td>${esc(formatDate(s.lastSeen))}</td><td>${esc(formatDuration(s.totalTimeSec))}</td><td>${esc(sections)}</td></tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty">No visitors recorded yet.</td></tr>';
+        const visitorRows = document.getElementById('visitorRows');
+        visitorRows.innerHTML = ordered.slice(0,80).map(s => {
+          const sections = Object.entries(s.sections || {}).sort((a,b)=>(Number(b[1]?.seconds)||0)-(Number(a[1]?.seconds)||0)).slice(0,2).map(x=>x[1]?.label || x[0]).join(', ') || '—';
+          const where = [s.city, s.region, s.country].filter(Boolean).join(', ') || 'Unknown';
+          return `<tr><td>${esc(s.ipAddress || '—')}</td><td>${esc(where)}<span class="sub">${esc(s.countryCode || '')}</span></td><td>${esc(formatDate(s.firstSeen))}</td><td>${esc(formatDate(s.lastSeen))}</td><td>${esc(formatDuration(s.totalTimeSec))}</td><td>${esc(sections)}</td></tr>`;
+        }).join('') || '<tr><td colspan="6" class="empty">No visitors recorded yet.</td></tr>';
 
-      const contactRows = document.getElementById('contactRows');
-      contactRows.innerHTML = [...contacts].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,50).map(c =>
-        `<tr><td>${esc(`${c.firstName||''} ${c.lastName||''}`.trim())}<span class="sub">${esc(c.email||'')}</span><span class="sub">${esc([c.company,c.industry].filter(Boolean).join(' · '))}</span></td><td><div class="message">${esc(c.message || '—')}</div></td><td>${esc(formatDate(c.createdAt))}<span class="sub">${esc(c.country||'')}</span></td></tr>`
-      ).join('') || '<tr><td colspan="3" class="empty">No messages yet.</td></tr>';
+        const contactRows = document.getElementById('contactRows');
+        contactRows.innerHTML = [...contacts].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,50).map(c =>
+          `<tr><td>${esc(`${c.firstName||''} ${c.lastName||''}`.trim())}<span class="sub">${esc(c.email||'')}</span><span class="sub">${esc([c.company,c.industry].filter(Boolean).join(' · '))}</span></td><td><div class="message">${esc(c.message || '—')}</div></td><td>${esc(formatDate(c.createdAt))}<span class="sub">${esc(c.country||'')}</span></td></tr>`
+        ).join('') || '<tr><td colspan="3" class="empty">No messages yet.</td></tr>';
 
-      const newsletterRows = document.getElementById('newsletterRows');
-      newsletterRows.innerHTML = [...newsletters].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,60).map(n =>
-        `<tr><td>${esc(n.email||'—')}</td><td>${esc(n.country||'Unknown')}</td><td>${esc(formatDate(n.createdAt))}</td></tr>`
-      ).join('') || '<tr><td colspan="3" class="empty">No signups yet.</td></tr>';
-    }
+        const newsletterRows = document.getElementById('newsletterRows');
+        newsletterRows.innerHTML = [...newsletters].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,60).map(n =>
+          `<tr><td>${esc(n.email||'—')}</td><td>${esc(n.country||'Unknown')}</td><td>${esc(formatDate(n.createdAt))}</td></tr>`
+        ).join('') || '<tr><td colspan="3" class="empty">No signups yet.</td></tr>';
+      }
 
-    function stopDataListeners() {
-      stopListeners.forEach(stop => stop());
-      stopListeners = [];
-    }
+      function stopDataListeners() {
+        stopListeners.forEach(stop => stop());
+        stopListeners = [];
+      }
 
-    function startDataListeners() {
-      stopDataListeners();
-      const subscriptions = [
-        [query(ref(database, 'analytics/sessions'), orderByChild('lastSeen'), limitToLast(500)), snap => { sessions = Object.values(snap.val() || {}); render(); }],
-        [query(ref(database, 'analytics/events'), orderByChild('timestamp'), limitToLast(2000)), snap => { events = Object.values(snap.val() || {}); render(); }],
-        [ref(database, 'analytics/summary'), snap => { summary = snap.val() || {}; render(); }],
-        [query(ref(database, 'contactSubmissions'), orderByChild('createdAt'), limitToLast(50)), snap => { contacts = Object.values(snap.val() || {}); render(); }],
-        [query(ref(database, 'newsletterSubscribers'), orderByChild('createdAt'), limitToLast(60)), snap => { newsletters = Object.values(snap.val() || {}); render(); }]
-      ];
-      subscriptions.forEach(([path, callback]) => stopListeners.push(onValue(path, callback, error => {
-        console.error(error);
-        document.getElementById('dataStatus').textContent = 'Database read failed — check Realtime Database rules and URL';
-      })));
-    }
+      function subscribe(collectionName, orderField, maxItems, callback) {
+        const q = query(collection(firestore, collectionName), orderBy(orderField, 'desc'), limit(maxItems));
+        const unsubscribe = onSnapshot(q, snapshot => {
+          callback(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+          render();
+        }, error => {
+          console.error(`Firestore listener failed for ${collectionName}:`, error);
+          document.getElementById('dataStatus').textContent = 'Firestore read failed — check Firestore rules and database setup';
+        });
+        stopListeners.push(unsubscribe);
+      }
 
-    function showDashboard() {
-      loginView.classList.add('hidden');
-      dashboardView.classList.remove('hidden');
-      startDataListeners();
-      resetIdleTimer();
-    }
+      function startDataListeners() {
+        stopDataListeners();
+        subscribe('analyticsSessions', 'lastSeen', 500, value => { sessions = value; });
+        subscribe('analyticsEvents', 'timestamp', 2000, value => { events = value; });
+        subscribe('contactSubmissions', 'createdAt', 50, value => { contacts = value; });
+        subscribe('newsletterSubscribers', 'createdAt', 60, value => { newsletters = value; });
 
-    function showLogin(message = '') {
-      stopDataListeners();
-      dashboardView.classList.add('hidden');
-      loginView.classList.remove('hidden');
-      loginError.textContent = message;
-    }
+        const stopSummary = onSnapshot(doc(firestore, 'analyticsSummary', 'totals'), snapshot => {
+          summary = snapshot.exists() ? snapshot.data() : {};
+          render();
+        }, error => {
+          console.error('Firestore summary listener failed:', error);
+          document.getElementById('dataStatus').textContent = 'Firestore summary read failed — check Firestore rules';
+        });
+        stopListeners.push(stopSummary);
+      }
 
-    async function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(async () => {
-        await signOut(auth);
-        showLogin('Signed out after 20 minutes of inactivity. Please sign in again.');
-      }, 20 * 60 * 1000);
-    }
+      function showDashboard() {
+        loginView.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
+        startDataListeners();
+        resetIdleTimer();
+      }
 
-    ['pointerdown','keydown','scroll','touchstart'].forEach(eventName => addEventListener(eventName, () => {
-      if (!dashboardView.classList.contains('hidden')) resetIdleTimer();
-    }, { passive: true }));
+      function showLogin(message = '') {
+        stopDataListeners();
+        dashboardView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        loginError.textContent = message;
+      }
 
-    onAuthStateChanged(auth, async user => {
-      if (!user) { showLogin(); return; }
-      try {
-        const token = await getIdTokenResult(user, true);
-        if (user.uid !== 'priya-portfolio-admin' || token.claims.admin !== true) {
+      function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(async () => {
           await signOut(auth);
-          showLogin('This account is not authorized for the admin dashboard.');
-          return;
+          showLogin('Signed out after 20 minutes of inactivity. Please sign in again.');
+        }, 20 * 60 * 1000);
+      }
+
+      ['pointerdown','keydown','scroll','touchstart'].forEach(eventName => addEventListener(eventName, () => {
+        if (!dashboardView.classList.contains('hidden')) resetIdleTimer();
+      }, { passive: true }));
+
+      onAuthStateChanged(auth, async user => {
+        if (!user) { showLogin(); return; }
+        try {
+          const token = await getIdTokenResult(user, true);
+          if (user.uid !== 'priya-portfolio-admin' || token.claims.admin !== true) {
+            await signOut(auth);
+            showLogin('This account is not authorized for the admin dashboard.');
+            return;
+          }
+          showDashboard();
+        } catch (error) {
+          console.error(error);
+          await signOut(auth);
+          showLogin('Could not verify admin access. Please sign in again.');
         }
-        showDashboard();
-      } catch (error) {
-        console.error(error);
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        loginError.textContent = '';
+        loginButton.disabled = true;
+        loginButton.textContent = 'Verifying…';
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        try {
+          const result = await adminLogin({ username, password });
+          document.getElementById('password').value = '';
+          await signInWithCustomToken(auth, result.data.customToken);
+        } catch (error) {
+          console.error('Admin sign-in failed:', error);
+          const code = error?.code || '';
+          loginError.textContent = code === 'functions/resource-exhausted'
+            ? 'Too many login attempts. Try again after 15 minutes.'
+            : code === 'functions/not-found'
+              ? 'Admin login service is not deployed yet. Run: firebase deploy --only functions'
+              : code === 'functions/unauthenticated'
+                ? 'Username or password is incorrect.'
+                : 'Could not reach the admin service. Check Firebase Functions deployment and try again.';
+        } finally {
+          loginButton.disabled = false;
+          loginButton.textContent = 'Secure sign in';
+        }
+      });
+
+      document.getElementById('logoutButton').addEventListener('click', async () => {
+        clearTimeout(idleTimer);
         await signOut(auth);
-        showLogin('Could not verify admin access. Please sign in again.');
-      }
-    });
-
-    document.getElementById('loginForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      loginError.textContent = '';
-      loginButton.disabled = true;
-      loginButton.textContent = 'Verifying…';
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
-      try {
-        const result = await adminLogin({ username, password });
-        document.getElementById('password').value = '';
-        await signInWithCustomToken(auth, result.data.customToken);
-      } catch (error) {
-        console.error('Admin sign-in failed:', error);
-        const code = error?.code || '';
-        loginError.textContent = code === 'functions/resource-exhausted'
-          ? 'Too many login attempts. Try again after 15 minutes.'
-          : code === 'functions/not-found'
-            ? 'Admin login service is not deployed yet. Run: firebase deploy --only functions'
-            : code === 'functions/unauthenticated'
-              ? 'Username or password is incorrect.'
-              : 'Could not reach the admin service. Check Firebase Functions deployment and try again.';
-      } finally {
-        loginButton.disabled = false;
-        loginButton.textContent = 'Secure sign in';
-      }
-    });
-
-    document.getElementById('logoutButton').addEventListener('click', async () => {
-      clearTimeout(idleTimer);
-      await signOut(auth);
-      showLogin('You have been signed out.');
-    });
+        showLogin('You have been signed out.');
+      });
     } catch (error) {
       console.error('Admin Firebase initialization failed:', error);
       loginButton.disabled = true;
-      loginError.textContent = 'Firebase could not initialize. Check the database URL, Firebase project configuration, and browser console.';
+      loginError.textContent = 'Firebase could not initialize. Check Firebase project configuration and browser console.';
     }
   </script>
 </body>
