@@ -89,8 +89,19 @@ svg.rs{display:block;width:100%;height:100%;overflow:visible}
 /* contact */
 .ct{background:var(--bg);z-index:10;padding:140px 26px 140px}.ct h1{font-size:clamp(54px,7vw,120px);margin-bottom:46px}
 .cg{display:grid;grid-template-columns:1.25fr .75fr;gap:8px}.fm{background:var(--k);color:#fff;border-radius:var(--r);padding:70px 8% 64px;display:grid;grid-template-columns:1fr 1fr;gap:34px 36px}.fm label{font-size:12.5px;display:block}.fm .fw{grid-column:1/3}
-.fm input,.fm textarea{display:block;width:100%;background:transparent;border:0;border-bottom:1px solid #fff;color:#fff;padding:10px 0;font:400 16px var(--f);border-radius:0}.fm input:focus,.fm textarea:focus{outline:0;border-color:var(--g)}.fm textarea{min-height:90px;resize:vertical}
-.fm .bt{background:var(--g);color:var(--k);border-color:var(--g);justify-self:start}.fm .bt:hover{background:#fff;border-color:#fff}
+.fm input,.fm textarea{display:block;width:100%;background:transparent;border:0;border-bottom:1px solid #fff;color:#fff;padding:10px 0;font:400 16px var(--f);border-radius:0}.fm input:focus,.fm textarea:focus{outline:0;border-color:var(--ga)}.fm textarea{min-height:90px;resize:vertical}
+/* Keep Chrome/Edge autofill inside the original dark contact form design. */
+.fm input:-webkit-autofill,.fm input:-webkit-autofill:hover,.fm input:-webkit-autofill:focus,
+.fm textarea:-webkit-autofill,.fm textarea:-webkit-autofill:hover,.fm textarea:-webkit-autofill:focus{
+  -webkit-text-fill-color:#fff!important;caret-color:#fff;
+  -webkit-box-shadow:0 0 0 1000px var(--k) inset!important;
+  box-shadow:0 0 0 1000px var(--k) inset!important;
+  border-bottom:1px solid #fff!important;
+  transition:background-color 999999s ease-out 0s;
+}
+.fm input:autofill,.fm textarea:autofill{color:#fff;background:var(--k)}
+.fm .bt{background:var(--ga);color:var(--k);border-color:var(--ga);justify-self:start}.fm .bt:hover{background:#fff;border-color:#fff}
+.fm .bt:disabled{opacity:.65;cursor:wait}
 .inf{background:var(--g);border-radius:var(--r);padding:70px 10% 50px;display:flex;flex-direction:column;gap:30px;font-size:clamp(18px,1.5vw,24px);line-height:1.3}.inf a:hover{text-decoration:underline}
 /* footer */
 footer{background:var(--w);position:relative;z-index:11;padding:90px 26px 36px}
@@ -366,15 +377,36 @@ $$('#skills,#about,#projects,#contact').forEach(s=>spy.observe(s));
 /* menu */
 const ov=$('#ov'),mb=$('#mb');function menu(o){ov.classList.toggle('on',o);mb.setAttribute('aria-expanded',o);ov.setAttribute('aria-hidden',!o);document.body.style.overflow=o?'hidden':''}
 mb.onclick=()=>menu(true);$('#oc').onclick=()=>menu(false);$$('a',ov).forEach(a=>a.onclick=()=>menu(false));addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-/* forms open the email app */
-const toast=(message='Message ready in your email app')=>{const t=$('#ts');t.textContent=message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)};
-$('#fm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||'').trim();
-const payload={firstName:g('f'),lastName:g('l'),email:g('e'),industry:g('i'),company:g('c'),message:g('m')};
-if(window.firebasePortfolio?.submitContact){const b=e.target.querySelector('[type=submit]');if(b)b.disabled=true;try{await window.firebasePortfolio.submitContact(payload);e.target.reset();toast('Message saved successfully')}catch(err){console.error(err);toast('Could not save. Please try again.')}finally{if(b)b.disabled=false}return}
-location.href='mailto:priyaaa.jain14@gmail.com?subject='+encodeURIComponent('Portfolio enquiry from '+g('f')+' '+g('l'))+'&body='+encodeURIComponent('Name: '+g('f')+' '+g('l')+'\nEmail: '+g('e')+'\nIndustry: '+g('i')+'\nCompany: '+g('c')+'\n\n'+g('m'));toast()});
-$('#nf').addEventListener('submit',async e=>{e.preventDefault();const m=String(new FormData(e.target).get('e')||'').trim();
-if(window.firebasePortfolio?.submitNewsletter){const b=e.target.querySelector('[type=submit]');if(b)b.disabled=true;try{await window.firebasePortfolio.submitNewsletter(m);e.target.reset();toast('Email saved successfully')}catch(err){console.error(err);toast('Could not save. Please try again.')}finally{if(b)b.disabled=false}return}
-location.href='mailto:priyaaa.jain14@gmail.com?subject='+encodeURIComponent('Hello Priya')+'&body='+encodeURIComponent('My email: '+m);toast()
+/* Save contact and newsletter submissions through the protected Firebase callable functions. */
+const toast=(message)=>{const t=$('#ts');t.textContent=message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)};
+async function submitToFirebase(form, actionName, payload, successMessage){
+  const button=form.querySelector('[type="submit"]');
+  const originalLabel=button?.textContent||'Submit';
+  if(button){button.disabled=true;button.textContent='Submitting...'}
+  try{
+    if(!window.firebasePortfolio && window.firebasePortfolioReady) await window.firebasePortfolioReady;
+    const save=window.firebasePortfolio?.[actionName];
+    if(typeof save!=='function') throw new Error('Firebase submission service is unavailable.');
+    await save(payload);
+    form.reset();
+    toast(successMessage);
+  }catch(error){
+    console.error('Firebase form submission failed:',error);
+    toast('Could not submit your details. Please try again later.');
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalLabel}
+  }
+}
+$('#fm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.currentTarget,fields=new FormData(form),value=k=>String(fields.get(k)||'').trim();
+  const payload={firstName:value('f'),lastName:value('l'),email:value('e'),industry:value('i'),company:value('c'),message:value('m')};
+  void submitToFirebase(form,'submitContact',payload,'Message submitted successfully');
+});
+$('#nf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.currentTarget,email=String(new FormData(form).get('e')||'').trim();
+  void submitToFirebase(form,'submitNewsletter',email,'Email submitted successfully');
 });
 /* giant footer name fills the width */
 const big=$('#big');function fit(){big.style.fontSize='100px';const w=big.getBoundingClientRect().width,t=big.parentNode.clientWidth-52;big.style.fontSize=(100*t/w)+'px'}
@@ -383,14 +415,11 @@ fit();addEventListener('resize',fit);(document.fonts&&document.fonts.ready||Prom
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
 import { getAnalytics, isSupported, logEvent } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 
 // Paste the exact Realtime Database URL shown in Firebase Console > Realtime Database.
-const DATABASE_URL = "REPLACE_WITH_REALTIME_DATABASE_URL";
-// Register a reCAPTCHA v3 site key in Firebase App Check and paste the public site key here.
-const APP_CHECK_SITE_KEY = "REPLACE_WITH_RECAPTCHA_V3_SITE_KEY";
+const DATABASE_URL = "https://priya-portfolio-7fa34-default-rtdb.firebaseio.com";
 const firebaseConfig = {
   apiKey: "AIzaSyDR3oUjIpPPwty8kEX4pFQC0DPE5K5Tr8",
   authDomain: "priya-portfolio-7fa34.firebaseapp.com",
@@ -402,26 +431,31 @@ const firebaseConfig = {
 };
 
 const configReady = DATABASE_URL.startsWith("https://") &&
-  !DATABASE_URL.includes("REPLACE_") &&
-  APP_CHECK_SITE_KEY && !APP_CHECK_SITE_KEY.includes("REPLACE_");
+  !DATABASE_URL.includes("REPLACE_");
 
 async function startPortfolioFirebase() {
   if (!configReady) {
-    console.warn("Firebase analytics is waiting for DATABASE_URL and APP_CHECK_SITE_KEY in this file.");
+    console.warn("Firebase analytics is waiting for a valid Realtime Database URL in this file.");
     return;
   }
 
   const app = initializeApp(firebaseConfig);
-  initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
-    isTokenAutoRefreshEnabled: true
-  });
   const functions = getFunctions(app, "asia-south1");
   const recordAnalytics = httpsCallable(functions, "recordAnalytics");
   const saveContact = httpsCallable(functions, "submitContact");
   const saveNewsletter = httpsCallable(functions, "submitNewsletter");
 
   let ga = null;
+  window.firebasePortfolio = {
+    async submitContact(payload) {
+      await saveContact(payload);
+      if (ga) logEvent(ga, "generate_lead", { method: "portfolio_contact_form" });
+    },
+    async submitNewsletter(email) {
+      await saveNewsletter({ email });
+      if (ga) logEvent(ga, "sign_up", { method: "portfolio_newsletter" });
+    }
+  };
   try {
     if (await isSupported()) {
       ga = getAnalytics(app);
@@ -524,20 +558,13 @@ async function startPortfolioFirebase() {
   });
   addEventListener("pagehide", () => { void flushSection(true); });
 
-  window.firebasePortfolio = {
-    async submitContact(payload) {
-      await saveContact(payload);
-      if (ga) logEvent(ga, "generate_lead", { method: "portfolio_contact_form" });
-    },
-    async submitNewsletter(email) {
-      await saveNewsletter({ email });
-      if (ga) logEvent(ga, "sign_up", { method: "portfolio_newsletter" });
-    }
-  };
   console.info("Portfolio Firebase analytics and form storage are ready.");
 }
 
-startPortfolioFirebase().catch(error => console.error("Firebase initialization failed:", error));
+window.firebasePortfolioReady = startPortfolioFirebase().catch(error => {
+  console.error("Firebase initialization failed:", error);
+  return null;
+});
 </script>
 
 </body>
