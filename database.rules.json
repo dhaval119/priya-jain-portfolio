@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "analytics": {
+      ".read": "auth != null && auth.uid === 'priya-portfolio-admin' && auth.token.admin === true",
+      ".write": false,
+      "sessions": {
+        ".indexOn": ["lastSeen"]
+      },
+      "events": {
+        ".indexOn": ["timestamp"]
+      }
+    },
+    "contactSubmissions": {
+      ".read": "auth != null && auth.uid === 'priya-portfolio-admin' && auth.token.admin === true",
+      ".write": false,
+      ".indexOn": ["createdAt"]
+    },
+    "newsletterSubscribers": {
+      ".read": "auth != null && auth.uid === 'priya-portfolio-admin' && auth.token.admin === true",
+      ".write": false,
+      ".indexOn": ["createdAt"]
+    },
+    "_private": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

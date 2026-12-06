@@ -1,0 +1,11 @@
+.git
+.firebase
+.vercel
+functions
+node_modules
+README*.md
+database.rules.json
+firebase.json
+.firebaserc
+.gitignore
+.vercelignore
