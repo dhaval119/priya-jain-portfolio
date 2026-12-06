@@ -384,15 +384,26 @@ async function submitToFirebase(form, actionName, payload, successMessage){
   const originalLabel=button?.textContent||'Submit';
   if(button){button.disabled=true;button.textContent='Submitting...'}
   try{
-    if(!window.firebasePortfolio && window.firebasePortfolioReady) await window.firebasePortfolioReady;
+    if(window.firebasePortfolioReady) await window.firebasePortfolioReady;
     const save=window.firebasePortfolio?.[actionName];
-    if(typeof save!=='function') throw new Error('Firebase submission service is unavailable.');
+    if(typeof save!=='function'){
+      const initError=window.firebasePortfolioInitError;
+      throw initError || new Error('Firebase Functions are not initialized.');
+    }
     await save(payload);
     form.reset();
     toast(successMessage);
   }catch(error){
     console.error('Firebase form submission failed:',error);
-    toast('Could not submit your details. Please try again later.');
+    const code=error?.code||'';
+    const message=code==='functions/not-found'
+      ? 'Form service is not deployed yet. Please deploy Firebase Functions.'
+      : code==='functions/unavailable' || code==='functions/deadline-exceeded'
+        ? 'Firebase is temporarily unavailable. Please try again.'
+        : code==='functions/resource-exhausted'
+          ? 'Too many submissions. Please try again later.'
+          : 'Your details were not saved. Please try again later.';
+    toast(message);
   }finally{
     if(button){button.disabled=false;button.textContent=originalLabel}
   }
@@ -563,6 +574,7 @@ async function startPortfolioFirebase() {
 
 window.firebasePortfolioReady = startPortfolioFirebase().catch(error => {
   console.error("Firebase initialization failed:", error);
+  window.firebasePortfolioInitError = error;
   return null;
 });
 </script>
