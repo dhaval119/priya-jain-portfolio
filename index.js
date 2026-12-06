@@ -1,8 +1,7 @@
-
 const crypto = require('node:crypto');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
-const { getDatabase } = require('firebase-admin/database');
+const { getFirestore } = require('firebase-admin/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 
@@ -12,7 +11,7 @@ const ADMIN_USERNAME = defineSecret('ADMIN_USERNAME');
 const ADMIN_PASSWORD = defineSecret('ADMIN_PASSWORD');
 
 const app = initializeApp();
-const db = () => getDatabase(app);
+const firestore = getFirestore(app);
 
 function safeText(value, max = 300) {
   return String(value ?? '')
@@ -24,283 +23,144 @@ function safeText(value, max = 300) {
 function timingSafeEqualText(left, right) {
   const a = Buffer.from(String(left));
   const b = Buffer.from(String(right));
-
-  return a.length === b.length &&
-    crypto.timingSafeEqual(a, b);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function getClientIp(request) {
   const req = request.rawRequest;
   const direct = safeText(req.ip, 100);
-
-  if (direct && direct !== '::1' && direct !== '127.0.0.1') {
-    return direct;
-  }
-
+  if (direct && direct !== '::1' && direct !== '127.0.0.1') return direct;
   const forwarded = req.headers['x-forwarded-for'];
-
   if (typeof forwarded === 'string' && forwarded.trim()) {
     return safeText(forwarded.split(',')[0], 100);
   }
-
   return direct || 'unknown';
 }
 
 function isPrivateIp(ip) {
-  if (
-    !ip ||
-    ip === 'unknown' ||
-    ip === '::1' ||
-    ip === '127.0.0.1'
-  ) return true;
-
-  if (ip.startsWith('::ffff:')) {
-    ip = ip.slice(7);
-  }
-
+  if (!ip || ip === 'unknown' || ip === '::1' || ip === '127.0.0.1') return true;
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
   const parts = ip.split('.').map(Number);
-
-  if (
-    parts.length === 4 &&
-    parts.every(n =>
-      Number.isInteger(n) && n >= 0 && n <= 255
-    )
-  ) {
-    return parts[0] === 10 ||
-      parts[0] === 127 ||
+  if (parts.length === 4 && parts.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) {
+    return parts[0] === 10 || parts[0] === 127 ||
       (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
       (parts[0] === 192 && parts[1] === 168) ||
       (parts[0] === 169 && parts[1] === 254);
   }
-
-  return ip.startsWith('fc') ||
-    ip.startsWith('fd') ||
-    ip.startsWith('fe80');
+  return ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80');
 }
 
 async function enforceRateLimit(ip, route, maximum, windowMs) {
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${route}:${ip}`)
-    .digest('hex');
-
-  const rateRef = db().ref(
-    `_private/rateLimits/${route}/${hash}`
-  );
-
+  const hash = crypto.createHash('sha256').update(`${route}:${ip}`).digest('hex');
+  const rateRef = firestore.collection('_privateRateLimits').doc(hash);
   const now = Date.now();
-  let blocked = false;
-
-  const result = await rateRef.transaction(current => {
-    blocked = false;
-
-    if (
-      current &&
-      now - Number(current.windowStart || 0) < windowMs &&
-      Number(current.count || 0) >= maximum
-    ) {
-      blocked = true;
-      return;
+  const blocked = await firestore.runTransaction(async tx => {
+    const snap = await tx.get(rateRef);
+    const current = snap.exists ? snap.data() : null;
+    if (current && now - Number(current.windowStart || 0) < windowMs && Number(current.count || 0) >= maximum) {
+      return true;
     }
-
-    if (
-      !current ||
-      now - Number(current.windowStart || 0) >= windowMs
-    ) {
-      return {
-        windowStart: now,
-        count: 1
-      };
+    if (!current || now - Number(current.windowStart || 0) >= windowMs) {
+      tx.set(rateRef, { route, windowStart: now, count: 1, updatedAt: now });
+    } else {
+      tx.update(rateRef, { count: Number(current.count || 0) + 1, updatedAt: now });
     }
-
-    return {
-      windowStart: current.windowStart,
-      count: Number(current.count || 0) + 1
-    };
+    return false;
   });
-
-  if (blocked || !result.committed) {
-    throw new HttpsError(
-      'resource-exhausted',
-      'Too many requests. Please try again later.'
-    );
+  if (blocked) {
+    throw new HttpsError('resource-exhausted', 'Too many requests. Please try again later.');
   }
 }
 
 async function lookupGeo(ip) {
-  const empty = {
-    country: 'Unknown',
-    countryCode: '',
-    region: '',
-    city: ''
-  };
-
+  const empty = { country: 'Unknown', countryCode: '', region: '', city: '' };
   if (isPrivateIp(ip)) return empty;
-
   try {
-    const url =
-      `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country,country_code,region,city`;
-
-    const response = await fetch(url, {
-      method: 'GET',
-      signal: AbortSignal.timeout(4500)
-    });
-
+    const url = `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country,country_code,region,city`;
+    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(4500) });
     if (!response.ok) return empty;
-
     const body = await response.json();
-
     if (!body?.success) return empty;
-
     return {
       country: safeText(body.country, 100) || 'Unknown',
       countryCode: safeText(body.country_code, 5),
       region: safeText(body.region, 100),
       city: safeText(body.city, 100)
     };
-
   } catch (error) {
-    console.warn(
-      'IP geolocation lookup failed:',
-      error.message
-    );
-
+    console.warn('IP geolocation lookup failed:', error.message);
     return empty;
   }
 }
 
 function normalizeSessionId(value) {
   const id = safeText(value, 80);
-
   if (!/^[a-zA-Z0-9_-]{8,80}$/.test(id)) {
-    throw new HttpsError(
-      'invalid-argument',
-      'Invalid analytics session.'
-    );
+    throw new HttpsError('invalid-argument', 'Invalid analytics session.');
   }
-
   return id;
 }
 
-function incrementCounter(path) {
-  return db().ref(path).transaction(
-    value => (Number(value) || 0) + 1
-  );
+async function incrementSummary(field) {
+  const summaryRef = firestore.collection('analyticsSummary').doc('totals');
+  await firestore.runTransaction(async tx => {
+    const snap = await tx.get(summaryRef);
+    const data = snap.exists ? snap.data() : {};
+    tx.set(summaryRef, {
+      [field]: (Number(data[field]) || 0) + 1,
+      updatedAt: Date.now()
+    }, { merge: true });
+  });
 }
-
-// ==========================================
-// ADMIN LOGIN
-// ==========================================
 
 exports.adminLogin = onCall({
   region: REGION,
   maxInstances: 3,
   secrets: [ADMIN_USERNAME, ADMIN_PASSWORD]
 }, async request => {
-
   const ip = getClientIp(request);
-
-  await enforceRateLimit(
-    ip,
-    'adminLogin',
-    5,
-    15 * 60 * 1000
-  );
-
-  const username = safeText(
-    request.data?.username,
-    80
-  );
-
-  const password = String(
-    request.data?.password ?? ''
-  ).slice(0, 200);
-
-  const validUsername = timingSafeEqualText(
-    username,
-    ADMIN_USERNAME.value()
-  );
-
-  const validPassword = timingSafeEqualText(
-    password,
-    ADMIN_PASSWORD.value()
-  );
-
-  if (!validUsername || !validPassword) {
-    throw new HttpsError(
-      'unauthenticated',
-      'Username or password is incorrect.'
-    );
+  await enforceRateLimit(ip, 'adminLogin', 5, 15 * 60 * 1000);
+  const username = safeText(request.data?.username, 80);
+  const password = String(request.data?.password ?? '').slice(0, 200);
+  const validUsername = timingSafeEqualText(username, ADMIN_USERNAME.value());
+  const validPassword = timingSafeEqualText(password, ADMIN_PASSWORD.value());
+  if (!(validUsername && validPassword)) {
+    throw new HttpsError('unauthenticated', 'Username or password is incorrect.');
   }
-
-  const customToken = await getAuth(app).createCustomToken(
-    ADMIN_UID,
-    { admin: true }
-  );
-
+  const customToken = await getAuth(app).createCustomToken(ADMIN_UID, { admin: true });
   return { customToken };
 });
 
-// ==========================================
-// VISITOR ANALYTICS
-// ==========================================
-
-exports.recordAnalytics = onCall({
-  region: REGION,
-  maxInstances: 10
-}, async request => {
-
+exports.recordAnalytics = onCall({ region: REGION, maxInstances: 10 }, async request => {
   const ip = getClientIp(request);
-
-  await enforceRateLimit(
-    ip,
-    'analytics',
-    100,
-    10 * 60 * 1000
-  );
+  await enforceRateLimit(ip, 'analytics', 100, 10 * 60 * 1000);
 
   const data = request.data || {};
-
-  const sessionId = normalizeSessionId(
-    data.sessionId
-  );
-
+  const sessionId = normalizeSessionId(data.sessionId);
   const type = safeText(data.type, 30);
-
-  const allowed = new Set([
-    'session_start',
-    'page_view',
-    'section_time'
-  ]);
-
-  if (!allowed.has(type)) {
-    throw new HttpsError(
-      'invalid-argument',
-      'Invalid analytics event.'
-    );
-  }
+  const allowed = new Set(['session_start', 'page_view', 'section_time']);
+  if (!allowed.has(type)) throw new HttpsError('invalid-argument', 'Invalid analytics event.');
 
   const now = Date.now();
-
   const pagePath = safeText(data.pagePath, 160) || '/';
   const pageTitle = safeText(data.pageTitle, 120);
   const referrer = safeText(data.referrer, 500);
   const userAgent = safeText(data.userAgent, 500);
   const screenSize = safeText(data.screenSize, 40);
-
-  const sessionRef = db().ref(
-    `analytics/sessions/${sessionId}`
-  );
+  const sessionRef = firestore.collection('analyticsSessions').doc(sessionId);
 
   if (type === 'session_start') {
-
-    const existing = await sessionRef.get();
-
-    if (!existing.exists()) {
-
-      const geo = await lookupGeo(ip);
-
-      const sessionData = {
+    const geo = await lookupGeo(ip);
+    const summaryRef = firestore.collection('analyticsSummary').doc('totals');
+    let created = false;
+    await firestore.runTransaction(async tx => {
+      const [sessionSnap, summarySnap] = await Promise.all([
+        tx.get(sessionRef),
+        tx.get(summaryRef)
+      ]);
+      if (sessionSnap.exists) return;
+      const summary = summarySnap.exists ? summarySnap.data() : {};
+      tx.create(sessionRef, {
         sessionId,
         firstSeen: now,
         lastSeen: now,
@@ -316,99 +176,55 @@ exports.recordAnalytics = onCall({
         screenSize,
         totalTimeSec: 0,
         sections: {}
-      };
-
-      let created = false;
-
-      const tx = await sessionRef.transaction(
-        current => {
-          if (current) {
-            created = false;
-            return current;
-          }
-
-          created = true;
-          return sessionData;
-        },
-        undefined,
-        false
-      );
-
-      if (created && tx.committed) {
-        await incrementCounter(
-          'analytics/summary/totalSessions'
-        );
-      }
-    }
+      });
+      tx.set(summaryRef, {
+        totalSessions: (Number(summary.totalSessions) || 0) + 1,
+        updatedAt: now
+      }, { merge: true });
+      created = true;
+    });
+    if (created) console.info('New analytics session created:', sessionId);
   }
 
-  const currentSession = await sessionRef.get();
-
-  if (!currentSession.exists()) {
-    throw new HttpsError(
-      'failed-precondition',
-      'Session has not started. Reload the portfolio and try again.'
-    );
+  const sessionSnap = await sessionRef.get();
+  if (!sessionSnap.exists) {
+    throw new HttpsError('failed-precondition', 'Session has not started. Reload the portfolio and try again.');
   }
-
-  await sessionRef.child('lastSeen').set(now);
 
   if (type === 'page_view') {
-    await incrementCounter(
-      'analytics/summary/totalPageViews'
-    );
+    await sessionRef.update({ lastSeen: now });
+    await incrementSummary('totalPageViews');
   }
 
   let sectionId = '';
   let sectionLabel = '';
   let durationSec = 0;
-
   if (type === 'section_time') {
-
-    sectionId = safeText(
-      data.sectionId,
-      80
-    ).toLowerCase();
-
-    sectionLabel = safeText(
-      data.sectionLabel,
-      100
-    );
-
-    durationSec = Math.max(
-      0,
-      Math.min(60, Math.floor(Number(data.durationSec) || 0))
-    );
-
-    if (
-      !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(sectionId) ||
-      durationSec < 1
-    ) {
-      throw new HttpsError(
-        'invalid-argument',
-        'Invalid section timing data.'
-      );
+    sectionId = safeText(data.sectionId, 80).toLowerCase();
+    sectionLabel = safeText(data.sectionLabel, 100);
+    durationSec = Math.max(0, Math.min(60, Math.floor(Number(data.durationSec) || 0)));
+    if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(sectionId) || durationSec < 1) {
+      throw new HttpsError('invalid-argument', 'Invalid section timing data.');
     }
-
-    await sessionRef
-      .child('totalTimeSec')
-      .transaction(
-        value => (Number(value) || 0) + durationSec
-      );
-
-    await sessionRef
-      .child(`sections/${sectionId}`)
-      .transaction(current => ({
-        label: sectionLabel || current?.label || sectionId,
-        seconds: (Number(current?.seconds) || 0) + durationSec
-      }));
+    await firestore.runTransaction(async tx => {
+      const snap = await tx.get(sessionRef);
+      if (!snap.exists) throw new HttpsError('failed-precondition', 'Analytics session not found.');
+      const current = snap.data();
+      const sections = current.sections || {};
+      const oldSection = sections[sectionId] || {};
+      sections[sectionId] = {
+        label: sectionLabel || oldSection.label || sectionId,
+        seconds: (Number(oldSection.seconds) || 0) + durationSec
+      };
+      tx.update(sessionRef, {
+        lastSeen: now,
+        totalTimeSec: (Number(current.totalTimeSec) || 0) + durationSec,
+        sections
+      });
+    });
   }
 
-  const eventRef = db()
-    .ref('analytics/events')
-    .push();
-
-  await eventRef.set({
+  await firestore.collection('analyticsEvents').add({
     type,
     sessionId,
     timestamp: now,
@@ -418,56 +234,26 @@ exports.recordAnalytics = onCall({
     sectionLabel: sectionLabel || null,
     durationSec: durationSec || 0
   });
-
   return { ok: true };
 });
 
-// ==========================================
-// CONTACT FORM SUBMISSION
-// ==========================================
-
-exports.submitContact = onCall({
-  region: REGION,
-  maxInstances: 5
-}, async request => {
-
+exports.submitContact = onCall({ region: REGION, maxInstances: 5 }, async request => {
   const ip = getClientIp(request);
-
-  await enforceRateLimit(
-    ip,
-    'contact',
-    4,
-    10 * 60 * 1000
-  );
-
+  await enforceRateLimit(ip, 'contact', 4, 10 * 60 * 1000);
   const d = request.data || {};
-
   const firstName = safeText(d.firstName, 80);
   const lastName = safeText(d.lastName, 80);
   const email = safeText(d.email, 254).toLowerCase();
   const industry = safeText(d.industry, 100);
   const company = safeText(d.company, 160);
   const message = safeText(d.message, 4000);
-
-  if (
-    !firstName ||
-    !lastName ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  ) {
-    throw new HttpsError(
-      'invalid-argument',
-      'Please enter your name and a valid email address.'
-    );
+  if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new HttpsError('invalid-argument', 'Please enter your name and a valid email address.');
   }
-
   const geo = await lookupGeo(ip);
-
-  const recordRef = db()
-    .ref('contactSubmissions')
-    .push();
-
+  const recordRef = firestore.collection('contactSubmissions').doc();
   await recordRef.set({
-    id: recordRef.key,
+    id: recordRef.id,
     createdAt: Date.now(),
     firstName,
     lastName,
@@ -481,59 +267,22 @@ exports.submitContact = onCall({
     region: geo.region,
     city: geo.city
   });
-
-  try {
-    await incrementCounter(
-      'analytics/summary/contactCount'
-    );
-  } catch (error) {
-    console.error(
-      'Contact counter update failed:',
-      error
-    );
-  }
-
+  try { await incrementSummary('contactCount'); }
+  catch (error) { console.error('Contact counter update failed:', error); }
   return { ok: true };
 });
 
-// ==========================================
-// NEWSLETTER SUBMISSION
-// ==========================================
-
-exports.submitNewsletter = onCall({
-  region: REGION,
-  maxInstances: 5
-}, async request => {
-
+exports.submitNewsletter = onCall({ region: REGION, maxInstances: 5 }, async request => {
   const ip = getClientIp(request);
-
-  await enforceRateLimit(
-    ip,
-    'newsletter',
-    3,
-    10 * 60 * 1000
-  );
-
-  const email = safeText(
-    request.data?.email,
-    254
-  ).toLowerCase();
-
+  await enforceRateLimit(ip, 'newsletter', 3, 10 * 60 * 1000);
+  const email = safeText(request.data?.email, 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new HttpsError(
-      'invalid-argument',
-      'Please enter a valid email address.'
-    );
+    throw new HttpsError('invalid-argument', 'Please enter a valid email address.');
   }
-
   const geo = await lookupGeo(ip);
-
-  const recordRef = db()
-    .ref('newsletterSubscribers')
-    .push();
-
+  const recordRef = firestore.collection('newsletterSubscribers').doc();
   await recordRef.set({
-    id: recordRef.key,
+    id: recordRef.id,
     createdAt: Date.now(),
     email,
     ipAddress: ip,
@@ -542,17 +291,7 @@ exports.submitNewsletter = onCall({
     region: geo.region,
     city: geo.city
   });
-
-  try {
-    await incrementCounter(
-      'analytics/summary/newsletterCount'
-    );
-  } catch (error) {
-    console.error(
-      'Newsletter counter update failed:',
-      error
-    );
-  }
-
+  try { await incrementSummary('newsletterCount'); }
+  catch (error) { console.error('Newsletter counter update failed:', error); }
   return { ok: true };
 });
