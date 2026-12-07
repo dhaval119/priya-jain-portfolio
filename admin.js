@@ -109,17 +109,17 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [sidebarHidden, setSidebarHidden] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(null); // 1-31 of the month shown in the calendar
+  const [selectedDay, setSelectedDay] = useState(null);
   const [calMonth, setCalMonth] = useState(() => {
     const n = new Date();
     return { y: n.getFullYear(), m: n.getMonth() };
   });
-  const [selectedChat, setSelectedChat] = useState(null); // chat opened in the detail popup
-  const [chatDraft, setChatDraft] = useState(null); // admin edit mode for the open chat
-  const [activityUserId, setActivityUserId] = useState(null); // user opened in "User Activity"
+  const [selectedChat, setSelectedChat] = useState(null);
+  const [chatDraft, setChatDraft] = useState(null);
+  const [activityUserId, setActivityUserId] = useState(null);
   const [activityLog, setActivityLog] = useState([]);
 
-  // Starting admin login state
+  // Starting Admin Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -153,7 +153,6 @@ export default function AdminPage() {
     let allChats = [];
     const warnings = [];
 
-    // Users – independent try so one failure does not kill the whole dashboard
     try {
       const snap = await getDocs(collection(db, 'users'));
       list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -167,8 +166,6 @@ export default function AdminPage() {
       setUsers([]);
     }
 
-    // Conversations: load per-user (no collectionGroup / no parent list needed)
-    // Paths used by chatStorage: conversations_by_email/{emailKey}/items and users/{uid}/conversations
     const seen = new Set();
     let chatErrors = 0;
 
@@ -198,7 +195,6 @@ export default function AdminPage() {
       }
     }
 
-    // From each known user
     for (const u of list) {
       const key = emailKey(u.email);
       if (key) {
@@ -215,7 +211,6 @@ export default function AdminPage() {
       }
     }
 
-    // Also try collectionGroup as optional boost (works only if rules allow)
     if (allChats.length === 0) {
       try {
         const cg = await getDocs(
@@ -224,7 +219,6 @@ export default function AdminPage() {
         cg.docs.forEach((d) => {
           const key = d.ref.path;
           if (seen.has(key)) return;
-          // only conversation-like paths
           if (!key.includes('conversations_by_email') && !key.includes('/conversations/')) return;
           seen.add(key);
           allChats.push({ id: d.id, path: key, ...d.data() });
@@ -234,7 +228,6 @@ export default function AdminPage() {
       }
     }
 
-    // Sort newest first
     allChats.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     setConversations(allChats);
 
@@ -275,7 +268,7 @@ export default function AdminPage() {
     return () => unsub();
   }, [user, isAdmin]);
 
-  // LIVE: new signups / profile changes show up instantly + chats re-sync every 12s (no manual refresh)
+  // LIVE: new signups / profile changes show up instantly + chats re-sync every 30s
   useEffect(() => {
     if (!user || !isAdmin || !db) return undefined;
     const unsub = onSnapshot(
@@ -304,7 +297,6 @@ export default function AdminPage() {
     };
   }, [user, isAdmin, loadData]);
 
-  // Live activity timeline of the user opened in "User Activity"
   useEffect(() => {
     setActivityLog([]);
     if (!activityUserId || !db) return undefined;
@@ -320,7 +312,6 @@ export default function AdminPage() {
     setChatDraft(null);
   }, [selectedChat]);
 
-  // Close the chat popup with Escape
   useEffect(() => {
     if (!selectedChat) return;
     const onKey = (e) => {
@@ -362,7 +353,6 @@ export default function AdminPage() {
     if (!window.confirm(`Delete this chat permanently?\n\n${c.title || c.request || c.id}`)) return;
     setBusy(true);
     try {
-      // The same chat can exist in both the email-based and uid-based collection – delete every copy.
       const copies = conversations.filter(
         (x) => x.path === c.path || (x.id === c.id && (x.userEmail || '') === (c.userEmail || ''))
       );
@@ -438,7 +428,6 @@ export default function AdminPage() {
           ? { is_premium: false }
           : { is_premium: true, premium_granted_at: serverTimestamp(), premium_source: 'admin' }
       );
-      // Granting Premium -> tell the user (fire-and-forget)
       if (!current) sendPremiumEmail(user, uid);
       setUsers((prev) =>
         prev.map((u) => (u.id === uid ? { ...u, is_premium: !current } : u))
@@ -519,7 +508,7 @@ export default function AdminPage() {
     return (
       <div
         style={{
-          background: '#000',
+          background: '#0b0416',
           color: '#fff',
           minHeight: '100vh',
           display: 'flex',
@@ -535,92 +524,144 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <div
-        style={{
-          background: '#000',
-          color: '#fff',
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 20,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-        }}
-      >
-        <form
-          onSubmit={handleAdminLogin}
-          style={{
-            width: '100%',
-            maxWidth: 400,
-            background: '#141414',
-            border: '1px solid #262626',
-            borderRadius: 24,
-            padding: 32,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-          }}
-        >
-          <img
-            src="/assets/ailogo.png"
-            alt="Logo"
-            style={{ width: 46, height: 46, objectFit: 'contain', margin: '0 auto 6px' }}
-          />
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, textAlign: 'center' }}>
-            Admin Login
-          </h1>
-          <input
-            type="email"
-            required
-            placeholder="Admin Email"
-            value={loginEmail}
-            onChange={(e) => setLoginEmail(e.target.value)}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              border: '1px solid #2a2a2a',
-              background: '#0c0c0c',
-              color: '#fff',
-              fontSize: 15,
-            }}
-          />
-          <input
-            type="password"
-            required
-            placeholder="Password"
-            value={loginPassword}
-            onChange={(e) => setLoginPassword(e.target.value)}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              border: '1px solid #2a2a2a',
-              background: '#0c0c0c',
-              color: '#fff',
-              fontSize: 15,
-            }}
-          />
-          <button
-            type="submit"
-            disabled={loginBusy}
-            style={{
-              padding: '12px 16px',
-              borderRadius: 12,
-              border: 'none',
-              background: '#2563eb',
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: 15,
-              cursor: 'pointer',
-              marginTop: 4,
-            }}
-          >
-            {loginBusy ? 'Signing in...' : 'Login'}
-          </button>
-          {loginError && (
-            <p style={{ margin: 0, color: '#fecaca', fontSize: 13 }}>{loginError}</p>
-          )}
-        </form>
-      </div>
+      <>
+        <Head>
+          <title>Admin Login</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+        </Head>
+
+        <div className="purple-login-page">
+          <form onSubmit={handleAdminLogin} className="purple-login-card">
+            <h1 className="purple-login-title">Admin Login</h1>
+            <div className="purple-login-row">
+              <input
+                type="email"
+                required
+                placeholder="Admin Email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                className="purple-login-input"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="purple-login-input"
+              />
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="purple-login-btn"
+              >
+                {loginBusy ? 'Signing in...' : 'Login'}
+              </button>
+            </div>
+            {loginError && (
+              <p className="purple-login-error">{loginError}</p>
+            )}
+          </form>
+        </div>
+
+        <style jsx global>{`
+          html, body {
+            margin: 0;
+            padding: 0;
+            background: #0b0416;
+          }
+          input:-webkit-autofill,
+          input:-webkit-autofill:hover,
+          input:-webkit-autofill:focus,
+          textarea:-webkit-autofill,
+          textarea:-webkit-autofill:hover,
+          textarea:-webkit-autofill:focus {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            -webkit-box-shadow: 0 0 0 1000px #140826 inset !important;
+            box-shadow: 0 0 0 1000px #140826 inset !important;
+            transition: background-color 9999s ease-in-out 0s !important;
+          }
+        `}</style>
+        <style jsx>{`
+          .purple-login-page {
+            min-height: 100vh;
+            background: #0b0416;
+            color: #ffffff;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 36px 24px;
+            font-family: system-ui, -apple-system, sans-serif;
+          }
+          .purple-login-card {
+            width: 100%;
+            max-width: 1120px;
+            background: #1b0b33;
+            border-radius: 20px;
+            padding: 40px 36px 44px;
+            box-sizing: border-box;
+          }
+          .purple-login-title {
+            margin: 0 0 28px;
+            font-size: 32px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+          }
+          .purple-login-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+          }
+          .purple-login-input {
+            width: 320px;
+            max-width: 100%;
+            height: 52px;
+            padding: 0 18px;
+            border-radius: 12px;
+            border: 1px solid #352157;
+            background: #140826;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+          }
+          .purple-login-input::placeholder {
+            color: #9586b3;
+          }
+          .purple-login-input:focus {
+            border-color: #b89cf6;
+          }
+          .purple-login-btn {
+            height: 52px;
+            padding: 0 24px;
+            border-radius: 12px;
+            border: none;
+            background: #b89cf6;
+            color: #140826;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+          }
+          .purple-login-btn:hover:not(:disabled) {
+            background: #c8b2fa;
+          }
+          .purple-login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+          }
+          .purple-login-error {
+            margin: 14px 0 0;
+            color: #fecaca;
+            font-size: 14px;
+          }
+        `}</style>
+      </>
     );
   }
 
@@ -628,7 +669,7 @@ export default function AdminPage() {
     return (
       <div
         style={{
-          background: '#000',
+          background: '#0b0416',
           color: '#fff',
           minHeight: '100vh',
           display: 'flex',
@@ -662,7 +703,6 @@ export default function AdminPage() {
     gap: 12,
   };
 
-  // Country graph data (from users.last_country, saved by lib/geoDevice.js)
   const countryCounts = {};
   let countryUnknown = 0;
   users.forEach((u) => {
@@ -2126,7 +2166,7 @@ export default function AdminPage() {
             font-size: 12px;
           }
         }
-      .cal-cell {
+        .cal-cell {
           border: none;
           background: transparent;
           color: #fff;
@@ -2168,9 +2208,6 @@ export default function AdminPage() {
           margin: 8px 0 0;
           padding-left: 18px;
           color: #ccc;
-        }
-        .admin-sidebar {
-          /* relative for collapse btn positioning */
         }
       `}</style>
     </>
