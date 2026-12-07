@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only the admin account (created in Firebase Authentication) is allowed in.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'priyajain@priya-portfolio.admin';
+    }
+    function txt(d, k, max) {
+      return d.get(k, '') is string && d.get(k, '').size() <= max;
+    }
+
+    // Contact form: anyone can SEND a message, only the admin can read, edit or delete.
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['firstName','lastName','email','industry','company','message','source','sid','country','city','page','read','starred','createdAt'])
+        && request.resource.data.keys().hasAll(['firstName','email','message','read','starred','createdAt'])
+        && txt(request.resource.data,'firstName',80) && request.resource.data.firstName.size() > 0
+        && txt(request.resource.data,'lastName',80)
+        && txt(request.resource.data,'email',160)
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && txt(request.resource.data,'industry',120)
+        && txt(request.resource.data,'company',160)
+        && txt(request.resource.data,'message',4000) && request.resource.data.message.size() > 0
+        && txt(request.resource.data,'source',30) && txt(request.resource.data,'sid',80)
+        && txt(request.resource.data,'country',80) && txt(request.resource.data,'city',80) && txt(request.resource.data,'page',200)
+        && request.resource.data.read == false && request.resource.data.starred == false
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Visit analytics: anyone can write a log entry (cannot read it back), only the admin can read.
+    match /visits/{id} {
+      allow create: if id.size() >= 20
+        && request.resource.data.keys().hasOnly(['type','vid','sid','ts','path','ref','refHost','utm','country','cc','region','city','ip','isp','lat','lon','tz','device','browser','os','screen','lang','dur','scroll','name'])
+        && request.resource.data.keys().hasAll(['type','vid','sid','ts'])
+        && request.resource.data.type in ['visit','event']
+        && request.resource.data.ts == request.time
+        && txt(request.resource.data,'vid',80) && txt(request.resource.data,'sid',80)
+        && txt(request.resource.data,'path',200) && txt(request.resource.data,'ref',300) && txt(request.resource.data,'refHost',120) && txt(request.resource.data,'utm',60)
+        && txt(request.resource.data,'country',80) && txt(request.resource.data,'cc',4) && txt(request.resource.data,'region',80) && txt(request.resource.data,'city',80)
+        && txt(request.resource.data,'ip',60) && txt(request.resource.data,'isp',120) && txt(request.resource.data,'tz',60)
+        && txt(request.resource.data,'device',20) && txt(request.resource.data,'browser',30) && txt(request.resource.data,'os',30)
+        && txt(request.resource.data,'screen',20) && txt(request.resource.data,'lang',20) && txt(request.resource.data,'name',40)
+        && request.resource.data.get('lat', 0) is number && request.resource.data.get('lon', 0) is number
+        && request.resource.data.get('dur', 0) is int && request.resource.data.get('scroll', 0) is int;
+      // The page may update only its own time-on-site and scroll depth (the document id is unguessable).
+      allow update: if id.size() >= 20
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dur','scroll'])
+        && request.resource.data.dur is int && request.resource.data.dur >= 0 && request.resource.data.dur <= 14400
+        && request.resource.data.scroll is int && request.resource.data.scroll >= 0 && request.resource.data.scroll <= 100;
+      allow read, delete: if isAdmin();
+    }
+
+    // Editable website content: public read, admin write.
+    match /content/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
