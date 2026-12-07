@@ -154,17 +154,24 @@ g[data-t]{transition:opacity .3s}g[data-t]:hover{opacity:.8}
 .so+.dk{position:static}
 @media (max-width:900px){.inf{grid-template-columns:1fr;gap:30px}.hi{top:74px}}
 
-  input:-webkit-autofill,
+  input,
+input:hover,
+input:focus,
+input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
+textarea,
+textarea:hover,
+textarea:focus,
 textarea:-webkit-autofill,
 textarea:-webkit-autofill:hover,
 textarea:-webkit-autofill:focus {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
   box-shadow: 0 0 0 1000px transparent inset !important;
-  transition: background-color 9999s ease-in-out 0s;
+  transition: background-color 9999s ease-in-out 0s !important;
 }
-
 /* adaptive cursor (only in the stacking screens), spotlight and tilt */
 .fine .cx,.fine .cx *{cursor:none!important}
 #cdot,#cur{position:fixed;left:0;top:0;pointer-events:none;z-index:300;opacity:0;transition:opacity .25s;--c:#fff;--ci:var(--k)}
