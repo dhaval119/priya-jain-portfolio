@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel</title>
+  <title>Admin Login</title>
   <style>
     * {
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       background: #0b0416;
@@ -37,7 +38,7 @@
       transition: background-color 9999s ease-in-out 0s !important;
     }
 
-    .login-wrapper {
+    .login-page {
       min-height: 100vh;
       background: #0b0416;
       display: flex;
@@ -46,7 +47,7 @@
       padding: 36px 24px;
     }
 
-    .login-card {
+    .login-box {
       width: 100%;
       max-width: 1120px;
       background: #1b0b33;
@@ -126,7 +127,7 @@
       padding: 32px 24px 60px;
     }
 
-    .dash-header {
+    .dash-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -139,6 +140,7 @@
       margin: 0;
       font-size: 32px;
       font-weight: 800;
+      color: #ffffff;
     }
 
     .logout-btn {
@@ -193,28 +195,21 @@
       padding: 32px;
     }
 
-    .action-btn {
+    .del-btn {
       padding: 6px 12px;
       border-radius: 8px;
       border: none;
-      background: #b89cf6;
-      color: #140826;
+      background: #7f1d1d;
+      color: #fecaca;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      margin-right: 6px;
-    }
-
-    .del-btn {
-      background: #7f1d1d;
-      color: #fecaca;
     }
   </style>
 </head>
 <body>
-  <!-- Starting Admin Login -->
-  <div id="loginScreen" class="login-wrapper">
-    <div class="login-card">
+  <div id="loginScreen" class="login-page">
+    <div class="login-box">
       <h1 class="login-title">Admin Login</h1>
       <form id="adminLoginForm" class="login-form">
         <input
@@ -222,6 +217,7 @@
           type="email"
           class="login-input"
           placeholder="Admin Email"
+          autocomplete="email"
           required
         />
         <input
@@ -229,6 +225,7 @@
           type="password"
           class="login-input"
           placeholder="Password"
+          autocomplete="current-password"
           required
         />
         <button id="adminLoginBtn" type="submit" class="login-btn">Login</button>
@@ -237,9 +234,8 @@
     </div>
   </div>
 
-  <!-- Admin Dashboard -->
   <div id="adminDashboard" class="dashboard">
-    <div class="dash-header">
+    <div class="dash-top">
       <h1 class="dash-title">Messages</h1>
       <button id="adminLogoutBtn" type="button" class="logout-btn">Logout</button>
     </div>
@@ -267,7 +263,6 @@
     </div>
   </div>
 
-  <script type="module" src="./firebase-init.js"></script>
   <script type="module">
     import {
       getAuth,
@@ -285,8 +280,17 @@
       doc,
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const auth = window.auth || getAuth();
-    const db = window.db || getFirestore();
+    let auth = window.auth || null;
+    let db = window.db || null;
+
+    try {
+      const initMod = await import("./firebase-init.js");
+      auth = auth || initMod.auth || getAuth(initMod.app);
+      db = db || initMod.db || getFirestore(initMod.app);
+    } catch {
+      auth = auth || getAuth();
+      db = db || getFirestore();
+    }
 
     const loginScreen = document.getElementById("loginScreen");
     const adminDashboard = document.getElementById("adminDashboard");
@@ -370,7 +374,7 @@
                     <td>${escapeHtml(m.message || "—")}</td>
                     <td>${escapeHtml(formatTs(m.createdAt))}</td>
                     <td>
-                      <button type="button" class="action-btn del-btn" data-id="${escapeHtml(d.id)}">Delete</button>
+                      <button type="button" class="del-btn" data-id="${escapeHtml(d.id)}">Delete</button>
                     </td>
                   </tr>
                 `;
