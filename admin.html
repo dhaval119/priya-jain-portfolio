@@ -1,53 +1,404 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin | Portfolio</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel</title>
   <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#120a24;color:#fcfbff;margin:0;padding:24px}
-    .box{max-width:920px;margin:0 auto;background:#1d1238;border-radius:20px;padding:24px}
-    input,textarea,button{font:inherit;border-radius:10px;border:1px solid #3c2a6e;padding:10px 12px;background:#120a24;color:#fff}
-    textarea{width:100%;min-height:140px;box-sizing:border-box}
-    button{background:#c3a9ff;color:#120a24;border:0;font-weight:600;cursor:pointer}
-    .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-    .card{background:#120a24;padding:14px;border-radius:14px;margin-bottom:10px}
-    .muted{opacity:.75;font-size:13px}
-    .hide{display:none}
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0b0416;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    input,
+    input:hover,
+    input:focus,
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea,
+    textarea:hover,
+    textarea:focus,
+    textarea:-webkit-autofill,
+    textarea:-webkit-autofill:hover,
+    textarea:-webkit-autofill:focus {
+      color: #ffffff !important;
+      -webkit-text-fill-color: #ffffff !important;
+      -webkit-box-shadow: 0 0 0 1000px #140826 inset !important;
+      box-shadow: 0 0 0 1000px #140826 inset !important;
+      transition: background-color 9999s ease-in-out 0s !important;
+    }
+
+    .login-wrapper {
+      min-height: 100vh;
+      background: #0b0416;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 36px 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 1120px;
+      background: #1b0b33;
+      border-radius: 20px;
+      padding: 40px 36px 44px;
+    }
+
+    .login-title {
+      margin: 0 0 28px;
+      font-size: 32px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    .login-form {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .login-input {
+      width: 320px;
+      max-width: 100%;
+      height: 52px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 1px solid #352157;
+      background: #140826;
+      color: #ffffff;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .login-input::placeholder {
+      color: #9586b3;
+    }
+
+    .login-input:focus {
+      border-color: #b89cf6;
+    }
+
+    .login-btn {
+      height: 52px;
+      padding: 0 24px;
+      border-radius: 12px;
+      border: none;
+      background: #b89cf6;
+      color: #140826;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .login-btn:hover:not(:disabled) {
+      background: #c8b2fa;
+    }
+
+    .login-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .login-error {
+      margin: 14px 0 0;
+      color: #fecaca;
+      font-size: 14px;
+      min-height: 20px;
+    }
+
+    /* Dashboard */
+    .dashboard {
+      display: none;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px 60px;
+    }
+
+    .dash-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .dash-title {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .logout-btn {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 1px solid #352157;
+      background: #1b0b33;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .logout-btn:hover {
+      background: #271247;
+    }
+
+    .table-card {
+      background: #1b0b33;
+      border-radius: 20px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      color: #b89cf6;
+      border-bottom: 1px solid #352157;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #281645;
+      color: #ffffff;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: #9586b3;
+      padding: 32px;
+    }
+
+    .action-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #b89cf6;
+      color: #140826;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+
+    .del-btn {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <div id="loginView">
-      <h2>Admin Login</h2>
-      <form id="loginForm" class="row">
-        <input type="email" id="email" placeholder="Admin Email" required>
-        <input type="password" id="password" placeholder="Password" required>
-        <button type="submit">Login</button>
+  <!-- Starting Admin Login -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+      <h1 class="login-title">Admin Login</h1>
+      <form id="adminLoginForm" class="login-form">
+        <input
+          id="adminEmail"
+          type="email"
+          class="login-input"
+          placeholder="Admin Email"
+          required
+        />
+        <input
+          id="adminPassword"
+          type="password"
+          class="login-input"
+          placeholder="Password"
+          required
+        />
+        <button id="adminLoginBtn" type="submit" class="login-btn">Login</button>
       </form>
-      <p id="loginMsg" class="muted"></p>
-    </div>
-
-    <div id="dashView" class="hide">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <h2>Portfolio Admin</h2>
-        <button id="logoutBtn" type="button">Logout</button>
-      </div>
-
-      <h3>Editable Site Content (<code>content/site</code>)</h3>
-      <textarea id="contentJson" placeholder='{"headline":"..."}'></textarea>
-      <div class="row" style="margin-top:10px">
-        <button id="saveContentBtn" type="button">Save Content</button>
-        <span id="contentMsg" class="muted"></span>
-      </div>
-
-      <h3>Contact Messages (<code>messages</code>)</h3>
-      <div id="messagesList"></div>
-
-      <h3>Recent Visits &amp; Events (<code>visits</code>)</h3>
-      <div id="visitsList"></div>
+      <p id="adminLoginError" class="login-error"></p>
     </div>
   </div>
-  <script type="module" src="./admin.js"></script>
+
+  <!-- Admin Dashboard -->
+  <div id="adminDashboard" class="dashboard">
+    <div class="dash-header">
+      <h1 class="dash-title">Messages</h1>
+      <button id="adminLogoutBtn" type="button" class="logout-btn">Logout</button>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th>Email</th>
+            <th>Industry</th>
+            <th>Company / Organization</th>
+            <th>Message</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="messagesBody">
+          <tr>
+            <td colspan="8" class="empty-row">Loading messages...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module" src="./firebase-init.js"></script>
+  <script type="module">
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      query,
+      orderBy,
+      onSnapshot,
+      deleteDoc,
+      doc,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const auth = window.auth || getAuth();
+    const db = window.db || getFirestore();
+
+    const loginScreen = document.getElementById("loginScreen");
+    const adminDashboard = document.getElementById("adminDashboard");
+    const loginForm = document.getElementById("adminLoginForm");
+    const emailInput = document.getElementById("adminEmail");
+    const passwordInput = document.getElementById("adminPassword");
+    const loginBtn = document.getElementById("adminLoginBtn");
+    const loginError = document.getElementById("adminLoginError");
+    const logoutBtn = document.getElementById("adminLogoutBtn");
+    const messagesBody = document.getElementById("messagesBody");
+
+    let unsubscribeMessages = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTs(ts) {
+      if (!ts) return "—";
+      try {
+        const d = typeof ts?.toDate === "function" ? ts.toDate() : new Date(ts);
+        return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+      } catch {
+        return "—";
+      }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+      try {
+        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      } catch (err) {
+        loginError.textContent = err?.message || "Invalid email or password.";
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (unsubscribeMessages) {
+        unsubscribeMessages();
+        unsubscribeMessages = null;
+      }
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginScreen.style.display = "none";
+        adminDashboard.style.display = "block";
+
+        if (unsubscribeMessages) unsubscribeMessages();
+        const q = query(collection(db, "messages"), orderBy("createdAt", "desc"));
+        unsubscribeMessages = onSnapshot(
+          q,
+          (snap) => {
+            if (snap.empty) {
+              messagesBody.innerHTML =
+                '<tr><td colspan="8" class="empty-row">No messages yet.</td></tr>';
+              return;
+            }
+
+            messagesBody.innerHTML = snap.docs
+              .map((d) => {
+                const m = d.data();
+                return `
+                  <tr>
+                    <td>${escapeHtml(m.firstName || m.first_name || "—")}</td>
+                    <td>${escapeHtml(m.lastName || m.last_name || "—")}</td>
+                    <td>${escapeHtml(m.email || "—")}</td>
+                    <td>${escapeHtml(m.industry || "—")}</td>
+                    <td>${escapeHtml(m.company || m.organization || "—")}</td>
+                    <td>${escapeHtml(m.message || "—")}</td>
+                    <td>${escapeHtml(formatTs(m.createdAt))}</td>
+                    <td>
+                      <button type="button" class="action-btn del-btn" data-id="${escapeHtml(d.id)}">Delete</button>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join("");
+
+            messagesBody.querySelectorAll(".del-btn").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const id = btn.getAttribute("data-id");
+                if (!id) return;
+                if (!confirm("Delete this message?")) return;
+                await deleteDoc(doc(db, "messages", id));
+              });
+            });
+          },
+          (err) => {
+            messagesBody.innerHTML = `<tr><td colspan="8" class="empty-row">${escapeHtml(err.message)}</td></tr>`;
+          }
+        );
+      } else {
+        if (unsubscribeMessages) {
+          unsubscribeMessages();
+          unsubscribeMessages = null;
+        }
+        adminDashboard.style.display = "none";
+        loginScreen.style.display = "flex";
+      }
+    });
+  </script>
 </body>
 </html>
