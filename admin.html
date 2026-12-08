@@ -1,408 +1,1568 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Login</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Priya Jain – Admin</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
+    html, body {
       margin: 0;
       padding: 0;
-      background: #0b0416;
-      color: #ffffff;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #000;
+      color: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+
+    /* Login screen – same #000 / #141414 visual language as p admin */
+    .login-shell {
       min-height: 100vh;
-    }
-
-    input,
-    input:hover,
-    input:focus,
-    input:-webkit-autofill,
-    input:-webkit-autofill:hover,
-    input:-webkit-autofill:focus,
-    textarea,
-    textarea:hover,
-    textarea:focus,
-    textarea:-webkit-autofill,
-    textarea:-webkit-autofill:hover,
-    textarea:-webkit-autofill:focus {
-      color: #ffffff !important;
-      -webkit-text-fill-color: #ffffff !important;
-      -webkit-box-shadow: 0 0 0 1000px #140826 inset !important;
-      box-shadow: 0 0 0 1000px #140826 inset !important;
-      transition: background-color 9999s ease-in-out 0s !important;
-    }
-
-    .login-page {
-      min-height: 100vh;
-      background: #0b0416;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding: 36px 24px;
-    }
-
-    .login-box {
-      width: 100%;
-      max-width: 1120px;
-      background: #1b0b33;
-      border-radius: 20px;
-      padding: 40px 36px 44px;
-    }
-
-    .login-title {
-      margin: 0 0 28px;
-      font-size: 32px;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: -0.5px;
-    }
-
-    .login-form {
+      background: #000;
       display: flex;
       align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
+      justify-content: center;
+      padding: 24px;
     }
-
-    .login-input {
-      width: 320px;
-      max-width: 100%;
-      height: 52px;
-      padding: 0 18px;
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #141414;
+      border: 1px solid #242424;
+      border-radius: 36px;
+      padding: 36px 32px;
+    }
+    .login-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .login-mark {
+      width: 38px;
+      height: 38px;
       border-radius: 12px;
-      border: 1px solid #352157;
-      background: #140826;
-      color: #ffffff;
-      font-size: 16px;
+      background: #1e1e1e;
+      border: 1px solid #2e2e2e;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+    }
+    .login-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .login-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #888;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #aaa;
+      margin-bottom: 7px;
+    }
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid #2b2b2b;
+      background: #0b0b0b;
+      color: #fff;
+      font-size: 14px;
+      font-family: inherit;
       outline: none;
     }
-
-    .login-input::placeholder {
-      color: #9586b3;
+    .field input:focus {
+      border-color: #666;
     }
-
-    .login-input:focus {
-      border-color: #b89cf6;
+    .login-err {
+      background: #7f1d1d;
+      color: #fecaca;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
     }
-
-    .login-btn {
-      height: 52px;
-      padding: 0 24px;
+    .login-submit {
+      width: 100%;
+      padding: 12px 16px;
       border-radius: 12px;
       border: none;
-      background: #b89cf6;
-      color: #140826;
-      font-size: 16px;
+      background: #fff;
+      color: #000;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .login-submit:hover { opacity: 0.9; }
+    .login-note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #6f6f6f;
+      line-height: 1.5;
     }
 
-    .login-btn:hover:not(:disabled) {
-      background: #c8b2fa;
+    /* Main admin shell – exact p admin structure */
+    .admin-root {
+      display: flex;
+      min-height: 100vh;
+      background: #000;
+      color: #fff;
     }
-
-    .login-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .admin-sidebar {
+      width: 200px;
+      flex-shrink: 0;
+      background: #141414;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 24px 0 40px;
+      min-height: 100vh;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 40;
     }
-
-    .login-error {
-      margin: 14px 0 0;
-      color: #fecaca;
+    .admin-sidebar.hide { display: none; }
+    .admin-root.no-sidebar .admin-main { width: 100%; }
+    .sidebar-collapse-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .sidebar-collapse-btn:hover { color: #fff; }
+    .sidebar-open-btn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 50;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid #262626;
+      background: #141414;
+      color: #fff;
       font-size: 14px;
-      min-height: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
     }
-
-    /* Dashboard */
-    .dashboard {
-      display: none;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 32px 24px 60px;
+    .sidebar-brand {
+      margin: 12px auto 72px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid #262626;
+      background: #0c0c0c;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
     }
-
-    .dash-top {
+    .sidebar-link {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 14px 28px;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+      font-family: inherit;
+    }
+    .sidebar-link:hover {
+      opacity: 0.85;
+      background: #1f1f1f;
+    }
+    .sidebar-link.active {
+      background: #222;
+    }
+    .admin-main {
+      flex: 1;
+      padding: 32px 40px 60px;
+      overflow-x: auto;
+      background: #000;
+    }
+    .page-title {
+      color: #fff;
+      font-size: 40px;
+      font-weight: 800;
+      margin: 0 0 36px 4px;
+    }
+    .error-banner {
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .stat-card {
+      flex: 1;
+      min-width: 140px;
+      background: #141414;
+      border-radius: 50px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stat-label {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .stat-value {
+      color: #fff;
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .stat-sub {
+      color: #aaa;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .bottom-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-items: stretch;
+    }
+    .revenue-card {
+      flex: 1.4;
+      min-width: 280px;
+      background: #141414;
+      border-radius: 40px;
+      padding: 40px 36px;
+    }
+    .calendar-card {
+      flex: 1;
+      min-width: 260px;
+      background: #141414;
+      border-radius: 40px;
+      padding: 36px 28px;
+    }
+    .section-title {
+      display: block;
+      color: #fff;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .revenue-amount {
+      font-size: 42px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .muted {
+      color: #888;
+      font-size: 14px;
+    }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      height: 160px;
+      margin: 28px 0 12px;
+    }
+    .bar-col {
+      flex: 1;
+      min-width: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .bar-count {
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .bar {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 16px;
+      min-width: 28px;
+    }
+    .country-labels {
+      display: flex;
+      gap: 18px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .country-labels span {
+      flex: 1;
+      min-width: 28px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .cal-nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .cal-title-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 24px;
     }
-
-    .dash-title {
-      margin: 0;
-      font-size: 32px;
+    .cal-select {
+      background: transparent;
+      color: #fff;
+      border: 0;
+      font-size: 22px;
       font-weight: 800;
-      color: #ffffff;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 2px 2px;
     }
-
-    .logout-btn {
-      height: 42px;
-      padding: 0 18px;
-      border-radius: 10px;
-      border: 1px solid #352157;
-      background: #1b0b33;
-      color: #ffffff;
-      font-size: 14px;
+    .cal-select option {
+      background: #141414;
+      color: #fff;
+      font-size: 15px;
+    }
+    .cal-select option:disabled { color: #555; }
+    .cal-arrow {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid #333;
+      background: #1d1d1d;
+      color: #fff;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      flex: none;
+    }
+    .cal-arrow:hover:not(:disabled) {
+      background: #fff;
+      color: #000;
+    }
+    .cal-arrow:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+    .cal-today {
+      display: block;
+      margin: -4px auto 12px;
+      background: transparent;
+      border: 1px solid #333;
+      color: #ccc;
+      font-size: 12px;
       font-weight: 700;
+      border-radius: 50px;
+      padding: 6px 14px;
       cursor: pointer;
     }
-
-    .logout-btn:hover {
-      background: #271247;
+    .cal-today:hover {
+      background: #fff;
+      color: #000;
     }
-
-    .table-card {
-      background: #1b0b33;
-      border-radius: 20px;
-      padding: 20px;
-      overflow-x: auto;
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      text-align: center;
     }
-
+    .cal-head {
+      color: #888;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 0;
+    }
+    .cal-cell {
+      border: none;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .cal-cell:hover { background: #222; }
+    .cal-cell.selected {
+      background: #333;
+      outline: 1px solid #555;
+    }
+    .cal-cell.today { outline: 1px solid #666; }
+    .cal-cell.empty { pointer-events: none; }
+    .cal-count {
+      font-size: 10px;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+    .cal-day-detail {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+      font-size: 14px;
+    }
+    .cal-user-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: #ccc;
+    }
+    .table-wrap {
+      background: #141414;
+      border-radius: 24px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px;
+    }
+    .scroll-hint {
+      display: none;
+      color: #888;
+      font-size: 12px;
+      font-weight: 600;
+      margin: -6px 4px 10px;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 760px;
       font-size: 14px;
+      min-width: 640px;
     }
-
     th {
       text-align: left;
-      padding: 12px 14px;
-      color: #b89cf6;
-      border-bottom: 1px solid #352157;
+      padding: 14px 12px;
+      color: #aaa;
+      font-weight: 700;
+      border-bottom: 1px solid #2a2a2a;
       white-space: nowrap;
     }
-
     td {
-      padding: 12px 14px;
-      border-bottom: 1px solid #281645;
-      color: #ffffff;
-      vertical-align: top;
-      word-break: break-word;
+      padding: 12px;
+      border-bottom: 1px solid #222;
+      vertical-align: middle;
     }
-
-    .empty-row {
+    td.clip {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    td.empty {
       text-align: center;
-      color: #9586b3;
-      padding: 32px;
+      color: #666;
+      padding: 40px;
     }
-
-    .del-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: none;
-      background: #7f1d1d;
-      color: #fecaca;
+    tr.row-click { cursor: pointer; }
+    tr.row-click:hover td { background: #1b1b1b; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
+    }
+    .badge.ok {
+      background: #14532d;
+      color: #bbf7d0;
+    }
+    .badge.muted {
+      background: #27272a;
+      color: #a1a1aa;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
+      color: #fff;
+      background: #2a2a2a;
+      transition: background 0.2s, color 0.2s;
+      font-family: inherit;
+    }
+    .btn:hover:not(:disabled) { background: #3a3a3a; }
+    .btn.btn-delete:hover:not(:disabled) {
+      background: #b91c1c;
+      color: #fff;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Modal */
+    .modal-back {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 760px;
+      max-width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 24px;
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 22px 26px 16px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .modal-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      word-break: break-word;
+    }
+    .modal-sub {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #888;
+    }
+    .modal-x {
+      background: #1d1d1d;
+      border: 1px solid #333;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      flex: none;
+    }
+    .modal-body {
+      padding: 18px 26px 26px;
+      overflow: auto;
+    }
+    .modal-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 16px 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #d4d4d8;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #333;
+      color: #ccc;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 50px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .copy-btn:hover {
+      background: #fff;
+      color: #000;
+    }
+    .modal-pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: #0c0c0c;
+      border: 1px solid #222;
+      border-radius: 14px;
+      color: #e8e8e8;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    @media (max-width: 900px) {
+      .admin-root { flex-direction: column; }
+      .admin-sidebar {
+        width: 100%;
+        min-height: auto;
+        height: auto;
+        position: relative;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 12px 8px;
+        gap: 4px;
+      }
+      .sidebar-collapse-btn { display: none; }
+      .sidebar-brand {
+        margin: 0 8px 0 4px;
+        padding: 7px 10px;
+      }
+      .sidebar-link {
+        width: auto;
+        padding: 10px 14px;
+        font-size: 13px;
+        border-radius: 999px;
+      }
+      .sidebar-link.signout-link { margin-top: 0 !important; }
+      .admin-main { padding: 20px 14px 40px; }
+      .page-title { font-size: 28px; margin-bottom: 20px; }
+      .stats-row { gap: 12px; }
+      .stat-card { border-radius: 28px; padding: 22px 18px; }
+      .stat-value { font-size: 36px; }
+      .stat-label { font-size: 16px; }
+      .revenue-card, .calendar-card {
+        border-radius: 24px;
+        padding: 24px 18px;
+      }
+      .section-title { font-size: 22px; }
+      .scroll-hint { display: block; }
+      table { font-size: 12px; min-width: 560px; }
+      th, td { padding: 10px 8px; }
     }
   </style>
 </head>
 <body>
-  <div id="loginScreen" class="login-page">
-    <div class="login-box">
-      <h1 class="login-title">Admin Login</h1>
-      <form id="adminLoginForm" class="login-form">
-        <input
-          id="adminEmail"
-          type="email"
-          class="login-input"
-          placeholder="Admin Email"
-          autocomplete="email"
-          required
-        />
-        <input
-          id="adminPassword"
-          type="password"
-          class="login-input"
-          placeholder="Password"
-          autocomplete="current-password"
-          required
-        />
-        <button id="adminLoginBtn" type="submit" class="login-btn">Login</button>
-      </form>
-      <p id="adminLoginError" class="login-error"></p>
-    </div>
-  </div>
-
-  <div id="adminDashboard" class="dashboard">
-    <div class="dash-top">
-      <h1 class="dash-title">Messages</h1>
-      <button id="adminLogoutBtn" type="button" class="logout-btn">Logout</button>
-    </div>
-
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>First Name</th>
-            <th>Last Name</th>
-            <th>Email</th>
-            <th>Industry</th>
-            <th>Company / Organization</th>
-            <th>Message</th>
-            <th>Date</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="messagesBody">
-          <tr>
-            <td colspan="8" class="empty-row">Loading messages...</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div id="app"></div>
 
   <script type="module">
+    import { db, app } from "./firebase-init.js";
     import {
       getAuth,
       signInWithEmailAndPassword,
       onAuthStateChanged,
       signOut,
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
-      getFirestore,
       collection,
+      getDocs,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
       query,
       orderBy,
+      limit,
       onSnapshot,
-      deleteDoc,
-      doc,
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    let auth = window.auth || null;
-    let db = window.db || null;
+    const auth = getAuth(app);
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
 
-    try {
-      const initMod = await import("./firebase-init.js");
-      auth = auth || initMod.auth || getAuth(initMod.app);
-      db = db || initMod.db || getFirestore(initMod.app);
-    } catch {
-      auth = auth || getAuth();
-      db = db || getFirestore();
-    }
+    const state = {
+      authed: false,
+      authLoading: true,
+      loginError: "",
+      submitting: false,
+      tab: "dashboard",
+      sidebarHidden: false,
+      visits: [],
+      messages: [],
+      contentDoc: { projectsNote: "", skillsNote: "", certificationsNote: "", updatedAt: "" },
+      loadError: "",
+      busy: false,
+      selectedDay: null,
+      calMonth: (() => {
+        const n = new Date();
+        return { y: n.getFullYear(), m: n.getMonth() };
+      })(),
+      selectedMessage: null,
+      unsubVisits: null,
+      unsubMessages: null,
+    };
 
-    const loginScreen = document.getElementById("loginScreen");
-    const adminDashboard = document.getElementById("adminDashboard");
-    const loginForm = document.getElementById("adminLoginForm");
-    const emailInput = document.getElementById("adminEmail");
-    const passwordInput = document.getElementById("adminPassword");
-    const loginBtn = document.getElementById("adminLoginBtn");
-    const loginError = document.getElementById("adminLoginError");
-    const logoutBtn = document.getElementById("adminLogoutBtn");
-    const messagesBody = document.getElementById("messagesBody");
-
-    let unsubscribeMessages = null;
-
-    function escapeHtml(str) {
-      return String(str ?? "")
+    function esc(v) {
+      return String(v == null ? "" : v)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function formatTs(ts) {
+    function safeStr(v, fallback = "—") {
+      if (v == null || v === "") return fallback;
+      return String(v);
+    }
+
+    function formatDate(ts) {
       if (!ts) return "—";
       try {
-        const d = typeof ts?.toDate === "function" ? ts.toDate() : new Date(ts);
-        return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+        const d =
+          typeof ts?.toDate === "function"
+            ? ts.toDate()
+            : typeof ts === "number"
+              ? new Date(ts)
+              : new Date(ts);
+        if (Number.isNaN(d.getTime())) return "—";
+        return d.toLocaleString();
       } catch {
         return "—";
       }
     }
 
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      loginError.textContent = "";
-      loginBtn.disabled = true;
-      loginBtn.textContent = "Signing in...";
+    function visitDate(v) {
+      const ts = v.ts || v.createdAt;
+      if (!ts) return null;
       try {
-        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
-      } catch (err) {
-        loginError.textContent = err?.message || "Invalid email or password.";
-      } finally {
-        loginBtn.disabled = false;
-        loginBtn.textContent = "Login";
+        const d = typeof ts?.toDate === "function" ? ts.toDate() : new Date(ts);
+        return Number.isNaN(d.getTime()) ? null : d;
+      } catch {
+        return null;
       }
-    });
+    }
 
-    logoutBtn.addEventListener("click", async () => {
-      if (unsubscribeMessages) {
-        unsubscribeMessages();
-        unsubscribeMessages = null;
+    function countryName(code) {
+      try {
+        return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
+      } catch {
+        return code;
       }
-      await signOut(auth);
-    });
+    }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        loginScreen.style.display = "none";
-        adminDashboard.style.display = "block";
+    function locationLabel(v) {
+      const city = String(v.city || "").trim();
+      const country = String(v.country || "").trim();
+      if (city && country && country !== "Unknown") return `${city}, ${country}`;
+      if (country && country !== "Unknown") return country;
+      if (city) return city;
+      return "—";
+    }
 
-        if (unsubscribeMessages) unsubscribeMessages();
-        const q = query(collection(db, "messages"), orderBy("createdAt", "desc"));
-        unsubscribeMessages = onSnapshot(
-          q,
-          (snap) => {
-            if (snap.empty) {
-              messagesBody.innerHTML =
-                '<tr><td colspan="8" class="empty-row">No messages yet.</td></tr>';
-              return;
-            }
+    function stopLive() {
+      if (state.unsubVisits) { state.unsubVisits(); state.unsubVisits = null; }
+      if (state.unsubMessages) { state.unsubMessages(); state.unsubMessages = null; }
+    }
 
-            messagesBody.innerHTML = snap.docs
-              .map((d) => {
-                const m = d.data();
-                return `
-                  <tr>
-                    <td>${escapeHtml(m.firstName || m.first_name || "—")}</td>
-                    <td>${escapeHtml(m.lastName || m.last_name || "—")}</td>
-                    <td>${escapeHtml(m.email || "—")}</td>
-                    <td>${escapeHtml(m.industry || "—")}</td>
-                    <td>${escapeHtml(m.company || m.organization || "—")}</td>
-                    <td>${escapeHtml(m.message || "—")}</td>
-                    <td>${escapeHtml(formatTs(m.createdAt))}</td>
-                    <td>
-                      <button type="button" class="del-btn" data-id="${escapeHtml(d.id)}">Delete</button>
-                    </td>
-                  </tr>
-                `;
-              })
-              .join("");
+    async function loadInitial() {
+      if (!db) return;
+      state.loadError = "";
+      const warnings = [];
 
-            messagesBody.querySelectorAll(".del-btn").forEach((btn) => {
-              btn.addEventListener("click", async () => {
-                const id = btn.getAttribute("data-id");
-                if (!id) return;
-                if (!confirm("Delete this message?")) return;
-                await deleteDoc(doc(db, "messages", id));
-              });
-            });
-          },
-          (err) => {
-            messagesBody.innerHTML = `<tr><td colspan="8" class="empty-row">${escapeHtml(err.message)}</td></tr>`;
-          }
-        );
-      } else {
-        if (unsubscribeMessages) {
-          unsubscribeMessages();
-          unsubscribeMessages = null;
+      try {
+        const snap = await getDocs(query(collection(db, "visits"), orderBy("ts", "desc"), limit(200)));
+        state.visits = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch {
+        try {
+          const snap = await getDocs(query(collection(db, "visits"), limit(200)));
+          state.visits = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (e2) {
+          warnings.push("Visits: " + (e2?.message || "unable to read visits collection"));
+          state.visits = [];
         }
-        adminDashboard.style.display = "none";
-        loginScreen.style.display = "flex";
+      }
+
+      try {
+        const snap = await getDocs(query(collection(db, "messages"), orderBy("createdAt", "desc"), limit(200)));
+        state.messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch {
+        try {
+          const snap = await getDocs(query(collection(db, "messages"), limit(200)));
+          state.messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (e2) {
+          warnings.push("Messages: " + (e2?.message || "unable to read messages collection"));
+          state.messages = [];
+        }
+      }
+
+      try {
+        const cSnap = await getDoc(doc(db, "content", "site"));
+        if (cSnap.exists()) {
+          const cd = cSnap.data();
+          state.contentDoc = {
+            projectsNote: cd.projectsNote || "",
+            skillsNote: cd.skillsNote || "",
+            certificationsNote: cd.certificationsNote || "",
+            updatedAt: cd.updatedAt || "",
+          };
+        }
+      } catch {}
+
+      state.loadError = warnings.join(" ");
+      render();
+    }
+
+    function startLive() {
+      stopLive();
+      if (!db) return;
+      state.unsubVisits = onSnapshot(
+        query(collection(db, "visits"), limit(200)),
+        (snap) => {
+          const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          rows.sort((a, b) => {
+            const ta = a.ts?.toMillis ? a.ts.toMillis() : 0;
+            const tb = b.ts?.toMillis ? b.ts.toMillis() : 0;
+            return tb - ta;
+          });
+          state.visits = rows;
+          render();
+        },
+        () => {}
+      );
+      state.unsubMessages = onSnapshot(
+        query(collection(db, "messages"), limit(200)),
+        (snap) => {
+          const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          rows.sort((a, b) => {
+            const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+            const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+            return tb - ta;
+          });
+          state.messages = rows;
+          render();
+        },
+        () => {}
+      );
+    }
+
+    onAuthStateChanged(auth, async (u) => {
+      state.authLoading = false;
+      if (u) {
+        try { localStorage.setItem("pj_admin", "1"); } catch {}
+        state.authed = true;
+        await loadInitial();
+        startLive();
+      } else {
+        stopLive();
+        state.authed = false;
+        render();
       }
     });
+
+    function renderLogin() {
+      return `
+        <div class="login-shell">
+          <form class="login-card" id="loginForm">
+            <div class="login-top">
+              <div class="login-mark">PJ</div>
+              <div>
+                <h1 class="login-title">Admin Sign In</h1>
+                <p class="login-sub">Priya Jain · Portfolio Workspace</p>
+              </div>
+            </div>
+            ${state.loginError ? `<div class="login-err">${esc(state.loginError)}</div>` : ""}
+            <div class="field">
+              <label for="admEmail">Email</label>
+              <input id="admEmail" type="email" autocomplete="username" required placeholder="priyaaa.jain14@gmail.com" />
+            </div>
+            <div class="field">
+              <label for="admPass">Password</label>
+              <input id="admPass" type="password" autocomplete="current-password" required placeholder="••••••••" />
+            </div>
+            <button type="submit" class="login-submit" ${state.submitting ? "disabled" : ""}>
+              ${state.submitting ? "Signing in..." : "Continue"}
+            </button>
+            <p class="login-note">
+              Uses Firebase Authentication and marks <code>pj_admin</code> in local storage so your own browser sessions are excluded from visit logs.
+            </p>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const pageVisits = state.visits.filter((v) => v.type !== "event");
+      const uniqueVids = new Set(pageVisits.map((v) => v.vid).filter(Boolean)).size;
+      const unreadMsgs = state.messages.filter((m) => !m.read).length;
+      const eventsCount = state.visits.filter((v) => v.type === "event").length;
+
+      const countryCounts = {};
+      let countryUnknown = 0;
+      pageVisits.forEach((v) => {
+        const cc = String(v.cc || "").toUpperCase();
+        if (/^[A-Z]{2}$/.test(cc)) {
+          countryCounts[cc] = (countryCounts[cc] || 0) + 1;
+        } else if (v.country && v.country !== "Unknown") {
+          countryCounts[v.country] = (countryCounts[v.country] || 0) + 1;
+        } else {
+          countryUnknown += 1;
+        }
+      });
+
+      const countryList = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]);
+      const topCountries = countryList.slice(0, 6);
+      const maxCountry = topCountries.length ? topCountries[0][1] : 1;
+
+      const now = new Date();
+      const curY = now.getFullYear();
+      const curM = now.getMonth();
+      const year = state.calMonth.y;
+      const month = state.calMonth.m;
+      const isCurrent = year === curY && month === curM;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const firstDow = new Date(year, month, 1).getDay();
+      const today = isCurrent ? now.getDate() : -1;
+
+      let minYear = curY - 1;
+      pageVisits.forEach((v) => {
+        const d = visitDate(v);
+        if (d && d.getFullYear() < minYear) minYear = d.getFullYear();
+      });
+      const years = [];
+      for (let y = curY; y >= minYear; y--) years.push(y);
+
+      const dayCounts = {};
+      pageVisits.forEach((v) => {
+        const d = visitDate(v);
+        if (!d || d.getFullYear() !== year || d.getMonth() !== month) return;
+        dayCounts[d.getDate()] = (dayCounts[d.getDate()] || 0) + 1;
+      });
+
+      const dayVisits =
+        state.selectedDay != null
+          ? pageVisits.filter((v) => {
+              const d = visitDate(v);
+              return d && d.getFullYear() === year && d.getMonth() === month && d.getDate() === state.selectedDay;
+            })
+          : [];
+
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) {
+        cells.push(`<span class="cal-cell empty"></span>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const c = dayCounts[d] || 0;
+        const active = state.selectedDay === d;
+        cells.push(`
+          <button
+            type="button"
+            class="cal-cell ${d === today ? "today" : ""} ${active ? "selected" : ""}"
+            data-cal-day="${d}"
+            title="${c ? c + " visit(s)" : "No visits"}"
+          >
+            <span>${d}</span>
+            ${c > 0 ? `<span class="cal-count">${c}</span>` : ""}
+          </button>
+        `);
+      }
+
+      return `
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="stat-label">Page Visits</span>
+            <span class="stat-value">${pageVisits.length}</span>
+            <span class="stat-sub">${uniqueVids} unique visitors</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Messages</span>
+            <span class="stat-value">${state.messages.length}</span>
+            <span class="stat-sub">${unreadMsgs} unread inquiries</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Tracked Events</span>
+            <span class="stat-value">${eventsCount}</span>
+            <span class="stat-sub">clicks &amp; section views</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Countries</span>
+            <span class="stat-value">${countryList.length}</span>
+            <span class="stat-sub">recorded locations</span>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="revenue-card">
+            <span class="section-title">Visitors by Country</span>
+            <div class="revenue-amount">
+              ${countryList.length} ${countryList.length === 1 ? "country" : "countries"}
+            </div>
+            <p class="muted">
+              Based on portfolio visits logged in Firestore
+              ${countryUnknown > 0 ? ` · ${countryUnknown} unlocated` : ""}
+            </p>
+            ${
+              topCountries.length === 0
+                ? `<p class="muted" style="margin-top: 28px;">No visit records yet. Visits appear once someone opens the portfolio.</p>`
+                : `
+                  <div class="bar-chart">
+                    ${topCountries
+                      .map(([code, count]) => {
+                        const label = /^[A-Z]{2}$/.test(code) ? countryName(code) : code;
+                        return `
+                          <div class="bar-col" title="${esc(label + ": " + count)}">
+                            <span class="bar-count">${count}</span>
+                            <div class="bar" style="height: ${Math.max(40, (count / maxCountry) * 120)}px;"></div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                  <div class="country-labels">
+                    ${topCountries
+                      .map(([code]) => {
+                        const label = /^[A-Z]{2}$/.test(code) ? countryName(code) : code;
+                        return `<span title="${esc(label)}">${esc(code)}</span>`;
+                      })
+                      .join("")}
+                  </div>
+                `
+            }
+          </div>
+
+          <div class="calendar-card">
+            <div class="cal-nav">
+              <button type="button" class="cal-arrow" id="calPrev" aria-label="Previous month">&#8249;</button>
+              <div class="cal-title-wrap">
+                <select class="cal-select" id="calMonthSel" aria-label="Month">
+                  ${MONTH_NAMES.map(
+                    (n, i) => `<option value="${i}" ${i === month ? "selected" : ""} ${year === curY && i > curM ? "disabled" : ""}>${n}</option>`
+                  ).join("")}
+                </select>
+                <select class="cal-select" id="calYearSel" aria-label="Year">
+                  ${years.map((y) => `<option value="${y}" ${y === year ? "selected" : ""}>${y}</option>`).join("")}
+                </select>
+              </div>
+              <button type="button" class="cal-arrow" id="calNext" ${isCurrent ? "disabled" : ""} aria-label="Next month">&#8250;</button>
+            </div>
+            ${!isCurrent ? `<button type="button" class="cal-today" id="calBackToday">Back to this month</button>` : ""}
+            <div class="cal-days">
+              ${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<span class="cal-head">${d}</span>`).join("")}
+              ${cells.join("")}
+            </div>
+            ${
+              state.selectedDay != null
+                ? `
+                  <div class="cal-day-detail">
+                    <strong>${state.selectedDay} ${MONTH_NAMES[month]} ${year}</strong>
+                    <span> — ${dayVisits.length} visit(s)</span>
+                    <ul class="cal-user-list">
+                      ${
+                        dayVisits.length === 0
+                          ? `<li>No visits logged on this day</li>`
+                          : dayVisits
+                              .slice(0, 8)
+                              .map((v) => `<li>${esc(locationLabel(v))} · ${esc(safeStr(v.device))} · ${esc(safeStr(v.browser))}</li>`)
+                              .join("")
+                      }
+                    </ul>
+                  </div>
+                `
+                : ""
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMessages() {
+      return `
+        <div class="table-wrap">
+          <p class="scroll-hint">Swipe to see more →</p>
+          <p class="muted" style="margin: 4px 12px 10px;">Click any row to read the full message or toggle read status.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Sender</th>
+                <th>Email</th>
+                <th>Company / Role</th>
+                <th>Message</th>
+                <th>Source</th>
+                <th>Received</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                state.messages.length === 0
+                  ? `<tr><td colspan="8" class="empty">No contact messages yet</td></tr>`
+                  : state.messages
+                      .map((m) => {
+                        const fullName = [m.firstName, m.lastName].filter(Boolean).join(" ") || "—";
+                        const org = [m.company, m.industry].filter(Boolean).join(" · ") || "—";
+                        return `
+                          <tr class="row-click" data-open-msg="${esc(m.id)}">
+                            <td>${esc(fullName)}</td>
+                            <td>${esc(safeStr(m.email))}</td>
+                            <td>${esc(org)}</td>
+                            <td class="clip">${esc(safeStr(m.message).slice(0, 80))}</td>
+                            <td>${esc(safeStr(m.source))}</td>
+                            <td>${esc(formatDate(m.createdAt))}</td>
+                            <td><span class="badge ${m.read ? "muted" : "ok"}">${m.read ? "Read" : "New"}</span></td>
+                            <td class="actions" onclick="event.stopPropagation()">
+                              <button type="button" class="btn" data-toggle-read="${esc(m.id)}" ${state.busy ? "disabled" : ""}>
+                                ${m.read ? "Mark Unread" : "Mark Read"}
+                              </button>
+                              <button type="button" class="btn btn-delete" data-del-msg="${esc(m.id)}" ${state.busy ? "disabled" : ""}>
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join("")
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderVisits() {
+      return `
+        <div class="table-wrap">
+          <p class="scroll-hint">Swipe to see more →</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Detail</th>
+                <th>Location</th>
+                <th>Device / OS</th>
+                <th>Referrer</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                state.visits.length === 0
+                  ? `<tr><td colspan="6" class="empty">No visit logs found</td></tr>`
+                  : state.visits
+                      .map((v) => {
+                        const isEvt = v.type === "event";
+                        const detail = isEvt ? `Event: ${v.name || "—"}` : `Path: ${v.path || "/"}`;
+                        const devOs = [v.device, v.os, v.browser].filter(Boolean).join(" · ") || "—";
+                        return `
+                          <tr>
+                            <td><span class="badge ${isEvt ? "ok" : "muted"}">${esc(safeStr(v.type, "visit"))}</span></td>
+                            <td>${esc(detail)}</td>
+                            <td>${esc(locationLabel(v))}</td>
+                            <td>${esc(devOs)}</td>
+                            <td>${esc(safeStr(v.refHost, "direct"))}</td>
+                            <td>${esc(formatDate(v.ts))}</td>
+                          </tr>
+                        `;
+                      })
+                      .join("")
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderContentTab() {
+      return `
+        <div class="revenue-card" style="max-width: 780px; border-radius: 28px; padding: 32px;">
+          <span class="section-title" style="font-size: 22px;">Editable Portfolio Notes (<code>content/site</code>)</span>
+          <p class="muted" style="margin-bottom: 20px;">
+            Saved to Firestore under <code>content/site</code> so <code>site.js</code> can pass updates to <code>window.pjApplyContent</code>.
+          </p>
+          <form id="contentForm">
+            <div class="field">
+              <label for="projectsNote">Projects / Case Studies Update</label>
+              <input id="projectsNote" type="text" value="${esc(state.contentDoc.projectsNote)}" placeholder="e.g., Added latest Power BI sales & churn dashboards" />
+            </div>
+            <div class="field">
+              <label for="skillsNote">Core Stack / Business Analysis Note</label>
+              <input id="skillsNote" type="text" value="${esc(state.contentDoc.skillsNote)}" placeholder="e.g., SQL, Power BI, DAX, requirement gathering, KPI modeling" />
+            </div>
+            <div class="field">
+              <label for="certificationsNote">Certifications / Highlights</label>
+              <input id="certificationsNote" type="text" value="${esc(state.contentDoc.certificationsNote)}" placeholder="e.g., Recent analytics certifications or availability" />
+            </div>
+            <button type="submit" class="btn" style="padding: 10px 18px; background: #fff; color: #000; font-weight: 700;" ${state.busy ? "disabled" : ""}>
+              ${state.busy ? "Saving..." : "Save to Firestore"}
+            </button>
+            ${state.contentDoc.updatedAt ? `<span class="muted" style="margin-left: 14px;">Last saved: ${esc(formatDate(state.contentDoc.updatedAt))}</span>` : ""}
+          </form>
+        </div>
+      `;
+    }
+
+    function renderLogsTab() {
+      const pageVisits = state.visits.filter((v) => v.type !== "event");
+      return `
+        <div class="table-wrap">
+          <p class="scroll-hint">Swipe to see more →</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor ID</th>
+                <th>Screen</th>
+                <th>Time Zone</th>
+                <th>Duration (s)</th>
+                <th>Scroll %</th>
+                <th>Logged At</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                pageVisits.length === 0
+                  ? `<tr><td colspan="6" class="empty">No session logs available</td></tr>`
+                  : pageVisits
+                      .map((v) => `
+                        <tr>
+                          <td>${esc(safeStr(v.vid).slice(0, 10))}</td>
+                          <td>${esc(safeStr(v.screen))}</td>
+                          <td>${esc(safeStr(v.tz))}</td>
+                          <td>${esc(safeStr(v.dur, "0"))}</td>
+                          <td>${esc(safeStr(v.scroll, "0"))}%</td>
+                          <td>${esc(formatDate(v.ts))}</td>
+                        </tr>
+                      `)
+                      .join("")
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderModal() {
+      const m = state.selectedMessage;
+      if (!m) return "";
+      const fullName = [m.firstName, m.lastName].filter(Boolean).join(" ") || "Anonymous";
+      return `
+        <div class="modal-back" id="msgModalBack">
+          <div class="modal-card" role="dialog" aria-modal="true">
+            <div class="modal-head">
+              <div>
+                <div class="modal-title">${esc(fullName)}</div>
+                <div class="modal-sub">
+                  ${esc(safeStr(m.email))} · ${esc(safeStr(m.source))} · ${esc(formatDate(m.createdAt))}
+                </div>
+              </div>
+              <button type="button" class="modal-x" id="closeMsgModal" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+              <div class="modal-label">
+                <span>Inquiry</span>
+                <button type="button" class="copy-btn" id="copyMsgBtn">Copy</button>
+              </div>
+              <pre class="modal-pre">${esc(safeStr(m.message))}</pre>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      if (state.authLoading) {
+        root.innerHTML = `<div class="login-shell"><p class="muted">Checking session...</p></div>`;
+        return;
+      }
+      if (!state.authed) {
+        root.innerHTML = renderLogin();
+        bindLogin();
+        return;
+      }
+
+      const navItems = [
+        { id: "dashboard", label: "Dashboard" },
+        { id: "messages", label: "Messages" },
+        { id: "visits", label: "Visits" },
+        { id: "content", label: "Site Content" },
+        { id: "logs", label: "Session Logs" },
+      ];
+
+      const titles = {
+        dashboard: "Dashboard",
+        messages: "Messages",
+        visits: "Visits",
+        content: "Site Content",
+        logs: "Session Logs",
+      };
+
+      root.innerHTML = `
+        <div class="admin-root ${state.sidebarHidden ? "no-sidebar" : ""}">
+          ${
+            state.sidebarHidden
+              ? `<button type="button" class="sidebar-open-btn" id="openSidebarBtn" title="Open sidebar">PJ</button>`
+              : ""
+          }
+          <aside class="admin-sidebar ${state.sidebarHidden ? "hide" : ""}">
+            <button type="button" class="sidebar-collapse-btn" id="hideSidebarBtn" title="Close sidebar" aria-label="Close sidebar">&times;</button>
+            <button type="button" class="sidebar-brand" id="toggleSidebarLogo">PRIYA JAIN</button>
+            ${navItems
+              .map(
+                (item) => `
+                  <button
+                    type="button"
+                    class="sidebar-link ${state.tab === item.id ? "active" : ""}"
+                    data-nav="${item.id}"
+                  >
+                    ${item.label}
+                  </button>
+                `
+              )
+              .join("")}
+            <button
+              type="button"
+              class="sidebar-link signout-link"
+              id="signOutBtn"
+              style="margin-top: auto; color: #fca5a5;"
+            >
+              Sign Out
+            </button>
+          </aside>
+
+          <main class="admin-main">
+            <h1 class="page-title">${titles[state.tab] || "Dashboard"}</h1>
+            ${state.loadError ? `<div class="error-banner">${esc(state.loadError)}</div>` : ""}
+            ${state.tab === "dashboard" ? renderDashboard() : ""}
+            ${state.tab === "messages" ? renderMessages() : ""}
+            ${state.tab === "visits" ? renderVisits() : ""}
+            ${state.tab === "content" ? renderContentTab() : ""}
+            ${state.tab === "logs" ? renderLogsTab() : ""}
+          </main>
+        </div>
+        ${renderModal()}
+      `;
+
+      bindAdmin();
+    }
+
+    function bindLogin() {
+      const form = document.getElementById("loginForm");
+      if (!form) return;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.submitting) return;
+        const email = document.getElementById("admEmail").value.trim();
+        const pass = document.getElementById("admPass").value;
+        state.submitting = true;
+        state.loginError = "";
+        render();
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+          try { localStorage.setItem("pj_admin", "1"); } catch {}
+        } catch (err) {
+          state.loginError = err?.message || "Sign in failed. Check email and password.";
+        } finally {
+          state.submitting = false;
+          render();
+        }
+      });
+    }
+
+    function bindAdmin() {
+      document.getElementById("hideSidebarBtn")?.addEventListener("click", () => {
+        state.sidebarHidden = true;
+        render();
+      });
+      document.getElementById("openSidebarBtn")?.addEventListener("click", () => {
+        state.sidebarHidden = false;
+        render();
+      });
+      document.getElementById("toggleSidebarLogo")?.addEventListener("click", () => {
+        state.sidebarHidden = !state.sidebarHidden;
+        render();
+      });
+
+      document.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.tab = btn.getAttribute("data-nav");
+          render();
+        });
+      });
+
+      document.getElementById("signOutBtn")?.addEventListener("click", async () => {
+        try { localStorage.removeItem("pj_admin"); } catch {}
+        await signOut(auth);
+      });
+
+      // Calendar handlers
+      const now = new Date();
+      const curY = now.getFullYear();
+      const curM = now.getMonth();
+      document.getElementById("calPrev")?.addEventListener("click", () => {
+        state.selectedDay = null;
+        state.calMonth =
+          state.calMonth.m === 0
+            ? { y: state.calMonth.y - 1, m: 11 }
+            : { y: state.calMonth.y, m: state.calMonth.m - 1 };
+        render();
+      });
+      document.getElementById("calNext")?.addEventListener("click", () => {
+        if (state.calMonth.y === curY && state.calMonth.m === curM) return;
+        state.selectedDay = null;
+        state.calMonth =
+          state.calMonth.m === 11
+            ? { y: state.calMonth.y + 1, m: 0 }
+            : { y: state.calMonth.y, m: state.calMonth.m + 1 };
+        render();
+      });
+      document.getElementById("calMonthSel")?.addEventListener("change", (e) => {
+        state.selectedDay = null;
+        state.calMonth = { y: state.calMonth.y, m: Number(e.target.value) };
+        render();
+      });
+      document.getElementById("calYearSel")?.addEventListener("change", (e) => {
+        const y = Number(e.target.value);
+        state.selectedDay = null;
+        state.calMonth = { y, m: y === curY && state.calMonth.m > curM ? curM : state.calMonth.m };
+        render();
+      });
+      document.getElementById("calBackToday")?.addEventListener("click", () => {
+        state.selectedDay = null;
+        state.calMonth = { y: curY, m: curM };
+        render();
+      });
+      document.querySelectorAll("[data-cal-day]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const d = Number(btn.getAttribute("data-cal-day"));
+          state.selectedDay = state.selectedDay === d ? null : d;
+          render();
+        });
+      });
+
+      // Message actions
+      document.querySelectorAll("[data-open-msg]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const id = row.getAttribute("data-open-msg");
+          state.selectedMessage = state.messages.find((m) => m.id === id) || null;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-toggle-read]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (state.busy) return;
+          const id = btn.getAttribute("data-toggle-read");
+          const item = state.messages.find((m) => m.id === id);
+          if (!item) return;
+          state.busy = true;
+          render();
+          try {
+            await updateDoc(doc(db, "messages", id), { read: !item.read });
+            item.read = !item.read;
+          } catch (e) {
+            alert("Could not update message status.");
+          } finally {
+            state.busy = false;
+            render();
+          }
+        });
+      });
+      document.querySelectorAll("[data-del-msg]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (state.busy) return;
+          const id = btn.getAttribute("data-del-msg");
+          if (!window.confirm("Delete this contact message permanently?")) return;
+          state.busy = true;
+          render();
+          try {
+            await deleteDoc(doc(db, "messages", id));
+            state.messages = state.messages.filter((m) => m.id !== id);
+            if (state.selectedMessage?.id === id) state.selectedMessage = null;
+          } catch (e) {
+            alert("Delete failed. Check Firestore rules.");
+          } finally {
+            state.busy = false;
+            render();
+          }
+        });
+      });
+
+      // Modal close & copy
+      document.getElementById("closeMsgModal")?.addEventListener("click", () => {
+        state.selectedMessage = null;
+        render();
+      });
+      document.getElementById("msgModalBack")?.addEventListener("click", (e) => {
+        if (e.target.id === "msgModalBack") {
+          state.selectedMessage = null;
+          render();
+        }
+      });
+      document.getElementById("copyMsgBtn")?.addEventListener("click", () => {
+        if (state.selectedMessage?.message) {
+          navigator.clipboard?.writeText(state.selectedMessage.message).catch(() => {});
+        }
+      });
+
+      // Site content save
+      document.getElementById("contentForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.busy) return;
+        const projectsNote = document.getElementById("projectsNote").value.trim();
+        const skillsNote = document.getElementById("skillsNote").value.trim();
+        const certificationsNote = document.getElementById("certificationsNote").value.trim();
+        state.busy = true;
+        render();
+        try {
+          await setDoc(
+            doc(db, "content", "site"),
+            { projectsNote, skillsNote, certificationsNote, updatedAt: Date.now(), serverTs: serverTimestamp() },
+            { merge: true }
+          );
+          state.contentDoc = { projectsNote, skillsNote, certificationsNote, updatedAt: Date.now() };
+          alert("Saved to content/site.");
+        } catch (err) {
+          alert("Save failed. Check Firestore rules for content/site.");
+        } finally {
+          state.busy = false;
+          render();
+        }
+      });
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.selectedMessage) {
+        state.selectedMessage = null;
+        render();
+      }
+    });
+
+    render();
   </script>
 </body>
 </html>
