@@ -16,7 +16,7 @@
     }
     * { box-sizing: border-box; }
 
-    /* Login screen – same #000 / #141414 visual language as p admin */
+    /* Login screen */
     .login-shell {
       min-height: 100vh;
       background: #000;
@@ -72,7 +72,9 @@
       color: #aaa;
       margin-bottom: 7px;
     }
-    .field input {
+    .field input,
+    .field textarea,
+    .field select {
       width: 100%;
       padding: 11px 14px;
       border-radius: 12px;
@@ -83,7 +85,13 @@
       font-family: inherit;
       outline: none;
     }
-    .field input:focus {
+    .field textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
       border-color: #666;
     }
     .login-err {
@@ -114,7 +122,7 @@
       line-height: 1.5;
     }
 
-    /* Main admin shell – exact p admin structure */
+    /* Main admin shell */
     .admin-root {
       display: flex;
       min-height: 100vh;
@@ -122,7 +130,7 @@
       color: #fff;
     }
     .admin-sidebar {
-      width: 200px;
+      width: 210px;
       flex-shrink: 0;
       background: #141414;
       display: flex;
@@ -167,7 +175,7 @@
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
     }
     .sidebar-brand {
-      margin: 12px auto 72px;
+      margin: 12px auto 56px;
       padding: 8px 12px;
       border-radius: 12px;
       border: 1px solid #262626;
@@ -182,7 +190,7 @@
       background: transparent;
       border: none;
       color: #fff;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       padding: 14px 28px;
       width: 100%;
@@ -190,6 +198,9 @@
       cursor: pointer;
       transition: background 0.2s, opacity 0.2s;
       font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
     .sidebar-link:hover {
       opacity: 0.85;
@@ -198,18 +209,52 @@
     .sidebar-link.active {
       background: #222;
     }
+    .nav-pill {
+      background: #2a2a2a;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
     .admin-main {
       flex: 1;
       padding: 32px 40px 60px;
       overflow-x: auto;
       background: #000;
     }
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 32px 4px;
+    }
     .page-title {
       color: #fff;
       font-size: 40px;
       font-weight: 800;
-      margin: 0 0 36px 4px;
+      margin: 0;
     }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      min-width: 220px;
+      outline: none;
+      font-family: inherit;
+    }
+    .search-input:focus { border-color: #555; }
     .error-banner {
       background: #7f1d1d;
       color: #fecaca;
@@ -446,6 +491,81 @@
       padding-left: 18px;
       color: #ccc;
     }
+
+    /* Projects Grid & Form */
+    .projects-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .project-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .project-admin-card {
+      background: #141414;
+      border: 1px solid #242424;
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .project-admin-img {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      background: #0b0b0b;
+      display: block;
+    }
+    .project-admin-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .project-admin-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .project-admin-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .project-admin-desc {
+      font-size: 13px;
+      color: #aaa;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .project-admin-tools {
+      font-size: 12px;
+      color: #777;
+    }
+    .project-admin-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .img-preview {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #2b2b2b;
+      margin-top: 8px;
+      background: #0b0b0b;
+    }
+
     .table-wrap {
       background: #141414;
       border-radius: 24px;
@@ -523,8 +643,18 @@
       background: #2a2a2a;
       transition: background 0.2s, color 0.2s;
       font-family: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .btn:hover:not(:disabled) { background: #3a3a3a; }
+    .btn.btn-primary {
+      background: #fff;
+      color: #000;
+      font-weight: 700;
+    }
+    .btn.btn-primary:hover:not(:disabled) { opacity: 0.9; background: #fff; }
     .btn.btn-delete:hover:not(:disabled) {
       background: #b91c1c;
       color: #fff;
@@ -629,10 +759,13 @@
       line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
-      max-height: 300px;
+      max-height: 260px;
       overflow: auto;
     }
 
+    @media (max-width: 960px) {
+      .projects-layout { grid-template-columns: 1fr; }
+    }
     @media (max-width: 900px) {
       .admin-root { flex-direction: column; }
       .admin-sidebar {
@@ -659,7 +792,7 @@
       }
       .sidebar-link.signout-link { margin-top: 0 !important; }
       .admin-main { padding: 20px 14px 40px; }
-      .page-title { font-size: 28px; margin-bottom: 20px; }
+      .page-title { font-size: 28px; }
       .stats-row { gap: 12px; }
       .stat-card { border-radius: 28px; padding: 22px 18px; }
       .stat-value { font-size: 36px; }
@@ -692,6 +825,7 @@
       doc,
       getDoc,
       setDoc,
+      addDoc,
       updateDoc,
       deleteDoc,
       query,
@@ -716,9 +850,12 @@
       sidebarHidden: false,
       visits: [],
       messages: [],
+      projects: [],
       contentDoc: { projectsNote: "", skillsNote: "", certificationsNote: "", updatedAt: "" },
       loadError: "",
       busy: false,
+      searchQuery: "",
+      projectImagePreview: "",
       selectedDay: null,
       calMonth: (() => {
         const n = new Date();
@@ -727,6 +864,7 @@
       selectedMessage: null,
       unsubVisits: null,
       unsubMessages: null,
+      unsubProjects: null,
     };
 
     function esc(v) {
@@ -786,9 +924,35 @@
       return "—";
     }
 
+    function buildMailto(m) {
+      const to = encodeURIComponent(m.email || "");
+      const name = [m.firstName, m.lastName].filter(Boolean).join(" ") || "there";
+      const subject = encodeURIComponent("Re: Portfolio Inquiry – Priya Jain");
+      const body = encodeURIComponent(
+        `Hi ${name},\n\nThank you for reaching out!\n\n---\nYour message:\n${m.message || ""}\n---\n\nBest regards,\nPriya Jain`
+      );
+      return `mailto:${to}?subject=${subject}&body=${body}`;
+    }
+
+    function exportCsv(filename, headers, rows) {
+      const csvEscape = (val) => `"${String(val == null ? "" : val).replace(/"/g, '""')}"`;
+      const lines = [headers.map(csvEscape).join(",")];
+      rows.forEach((r) => lines.push(r.map(csvEscape).join(",")));
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
     function stopLive() {
       if (state.unsubVisits) { state.unsubVisits(); state.unsubVisits = null; }
       if (state.unsubMessages) { state.unsubMessages(); state.unsubMessages = null; }
+      if (state.unsubProjects) { state.unsubProjects(); state.unsubProjects = null; }
     }
 
     async function loadInitial() {
@@ -823,6 +987,18 @@
       }
 
       try {
+        const pSnap = await getDocs(query(collection(db, "projects"), orderBy("createdAt", "desc"), limit(100)));
+        state.projects = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch {
+        try {
+          const pSnap = await getDocs(query(collection(db, "projects"), limit(100)));
+          state.projects = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch {
+          state.projects = [];
+        }
+      }
+
+      try {
         const cSnap = await getDoc(doc(db, "content", "site"));
         if (cSnap.exists()) {
           const cd = cSnap.data();
@@ -846,11 +1022,7 @@
         query(collection(db, "visits"), limit(200)),
         (snap) => {
           const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          rows.sort((a, b) => {
-            const ta = a.ts?.toMillis ? a.ts.toMillis() : 0;
-            const tb = b.ts?.toMillis ? b.ts.toMillis() : 0;
-            return tb - ta;
-          });
+          rows.sort((a, b) => (b.ts?.toMillis ? b.ts.toMillis() : 0) - (a.ts?.toMillis ? a.ts.toMillis() : 0));
           state.visits = rows;
           render();
         },
@@ -860,12 +1032,18 @@
         query(collection(db, "messages"), limit(200)),
         (snap) => {
           const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          rows.sort((a, b) => {
-            const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-            const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-            return tb - ta;
-          });
+          rows.sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0));
           state.messages = rows;
+          render();
+        },
+        () => {}
+      );
+      state.unsubProjects = onSnapshot(
+        query(collection(db, "projects"), limit(100)),
+        (snap) => {
+          const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          rows.sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0));
+          state.projects = rows;
           render();
         },
         () => {}
@@ -921,7 +1099,6 @@
       const pageVisits = state.visits.filter((v) => v.type !== "event");
       const uniqueVids = new Set(pageVisits.map((v) => v.vid).filter(Boolean)).size;
       const unreadMsgs = state.messages.filter((m) => !m.read).length;
-      const eventsCount = state.visits.filter((v) => v.type === "event").length;
 
       const countryCounts = {};
       let countryUnknown = 0;
@@ -974,9 +1151,7 @@
           : [];
 
       const cells = [];
-      for (let i = 0; i < firstDow; i++) {
-        cells.push(`<span class="cal-cell empty"></span>`);
-      }
+      for (let i = 0; i < firstDow; i++) cells.push(`<span class="cal-cell empty"></span>`);
       for (let d = 1; d <= daysInMonth; d++) {
         const c = dayCounts[d] || 0;
         const active = state.selectedDay === d;
@@ -1006,9 +1181,9 @@
             <span class="stat-sub">${unreadMsgs} unread inquiries</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">Tracked Events</span>
-            <span class="stat-value">${eventsCount}</span>
-            <span class="stat-sub">clicks &amp; section views</span>
+            <span class="stat-label">Projects</span>
+            <span class="stat-value">${state.projects.length}</span>
+            <span class="stat-sub">published from admin</span>
           </div>
           <div class="stat-card">
             <span class="stat-label">Countries</span>
@@ -1020,9 +1195,7 @@
         <div class="bottom-row">
           <div class="revenue-card">
             <span class="section-title">Visitors by Country</span>
-            <div class="revenue-amount">
-              ${countryList.length} ${countryList.length === 1 ? "country" : "countries"}
-            </div>
+            <div class="revenue-amount">${countryList.length} ${countryList.length === 1 ? "country" : "countries"}</div>
             <p class="muted">
               Based on portfolio visits logged in Firestore
               ${countryUnknown > 0 ? ` · ${countryUnknown} unlocated` : ""}
@@ -1101,11 +1274,89 @@
       `;
     }
 
+    function renderProjectsTab() {
+      return `
+        <div class="projects-layout">
+          <div class="revenue-card" style="border-radius: 28px; padding: 28px;">
+            <span class="section-title" style="font-size: 22px; margin-bottom: 6px;">Add New Project</span>
+            <p class="muted" style="margin: 0 0 18px;">All fields are required. Saved projects appear in the portfolio Projects section.</p>
+            <form id="projectForm">
+              <div class="field">
+                <label for="projTitle">Project Title *</label>
+                <input id="projTitle" type="text" required placeholder="e.g., E-Commerce Sales & Churn Dashboard" />
+              </div>
+              <div class="field">
+                <label for="projCategory">Category / Tag *</label>
+                <input id="projCategory" type="text" required placeholder="e.g., Power BI · Business Analysis" />
+              </div>
+              <div class="field">
+                <label for="projTools">Tools &amp; Skills *</label>
+                <input id="projTools" type="text" required placeholder="e.g., SQL, Power BI, DAX, Excel" />
+              </div>
+              <div class="field">
+                <label for="projFile">Project Photo (Upload) *</label>
+                <input id="projFile" type="file" accept="image/*" required />
+                ${state.projectImagePreview ? `<img src="${esc(state.projectImagePreview)}" class="img-preview" alt="Preview" />` : ""}
+              </div>
+              <div class="field">
+                <label for="projLink">Live / Case Study Link *</label>
+                <input id="projLink" type="url" required placeholder="https://github.com/..." />
+              </div>
+              <div class="field">
+                <label for="projDesc">Project Details / Summary *</label>
+                <textarea id="projDesc" required placeholder="Describe the problem, analysis approach, and business impact..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px;" ${state.busy ? "disabled" : ""}>
+                ${state.busy ? "Saving Project..." : "Publish Project"}
+              </button>
+            </form>
+          </div>
+
+          <div>
+            ${
+              state.projects.length === 0
+                ? `<div class="table-wrap" style="padding: 40px; text-align: center; color: #777;">No projects added from admin yet.</div>`
+                : `
+                  <div class="project-cards-grid">
+                    ${state.projects
+                      .map(
+                        (p) => `
+                          <article class="project-admin-card">
+                            <img class="project-admin-img" src="${esc(p.image || "")}" alt="${esc(p.title)}" />
+                            <div class="project-admin-body">
+                              <span class="project-admin-tag">${esc(safeStr(p.category))}</span>
+                              <h3 class="project-admin-title">${esc(safeStr(p.title))}</h3>
+                              <p class="project-admin-desc">${esc(safeStr(p.description))}</p>
+                              <div class="project-admin-tools">${esc(safeStr(p.tools))}</div>
+                              <div class="project-admin-foot">
+                                <a href="${esc(p.link || "#")}" target="_blank" rel="noopener noreferrer" class="btn">View Link</a>
+                                <button type="button" class="btn btn-delete" data-del-proj="${esc(p.id)}" ${state.busy ? "disabled" : ""}>Delete</button>
+                              </div>
+                            </div>
+                          </article>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                `
+            }
+          </div>
+        </div>
+      `;
+    }
+
     function renderMessages() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? state.messages.filter((m) =>
+            [m.firstName, m.lastName, m.email, m.company, m.message].some((v) => String(v || "").toLowerCase().includes(q))
+          )
+        : state.messages;
+
       return `
         <div class="table-wrap">
           <p class="scroll-hint">Swipe to see more →</p>
-          <p class="muted" style="margin: 4px 12px 10px;">Click any row to read the full message or toggle read status.</p>
+          <p class="muted" style="margin: 4px 12px 10px;">Click any row to read the full message or reply via email.</p>
           <table>
             <thead>
               <tr>
@@ -1113,7 +1364,6 @@
                 <th>Email</th>
                 <th>Company / Role</th>
                 <th>Message</th>
-                <th>Source</th>
                 <th>Received</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -1121,9 +1371,9 @@
             </thead>
             <tbody>
               ${
-                state.messages.length === 0
-                  ? `<tr><td colspan="8" class="empty">No contact messages yet</td></tr>`
-                  : state.messages
+                filtered.length === 0
+                  ? `<tr><td colspan="7" class="empty">No matching contact messages</td></tr>`
+                  : filtered
                       .map((m) => {
                         const fullName = [m.firstName, m.lastName].filter(Boolean).join(" ") || "—";
                         const org = [m.company, m.industry].filter(Boolean).join(" · ") || "—";
@@ -1132,13 +1382,13 @@
                             <td>${esc(fullName)}</td>
                             <td>${esc(safeStr(m.email))}</td>
                             <td>${esc(org)}</td>
-                            <td class="clip">${esc(safeStr(m.message).slice(0, 80))}</td>
-                            <td>${esc(safeStr(m.source))}</td>
+                            <td class="clip">${esc(safeStr(m.message).slice(0, 70))}</td>
                             <td>${esc(formatDate(m.createdAt))}</td>
                             <td><span class="badge ${m.read ? "muted" : "ok"}">${m.read ? "Read" : "New"}</span></td>
                             <td class="actions" onclick="event.stopPropagation()">
+                              <a class="btn btn-primary" href="${buildMailto(m)}">Reply Mail</a>
                               <button type="button" class="btn" data-toggle-read="${esc(m.id)}" ${state.busy ? "disabled" : ""}>
-                                ${m.read ? "Mark Unread" : "Mark Read"}
+                                ${m.read ? "Unread" : "Read"}
                               </button>
                               <button type="button" class="btn btn-delete" data-del-msg="${esc(m.id)}" ${state.busy ? "disabled" : ""}>
                                 Delete
@@ -1156,6 +1406,13 @@
     }
 
     function renderVisits() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? state.visits.filter((v) =>
+            [v.path, v.name, v.city, v.country, v.device, v.browser, v.refHost].some((x) => String(x || "").toLowerCase().includes(q))
+          )
+        : state.visits;
+
       return `
         <div class="table-wrap">
           <p class="scroll-hint">Swipe to see more →</p>
@@ -1172,9 +1429,9 @@
             </thead>
             <tbody>
               ${
-                state.visits.length === 0
-                  ? `<tr><td colspan="6" class="empty">No visit logs found</td></tr>`
-                  : state.visits
+                filtered.length === 0
+                  ? `<tr><td colspan="6" class="empty">No matching visit logs found</td></tr>`
+                  : filtered
                       .map((v) => {
                         const isEvt = v.type === "event";
                         const detail = isEvt ? `Event: ${v.name || "—"}` : `Path: ${v.path || "/"}`;
@@ -1218,7 +1475,7 @@
               <label for="certificationsNote">Certifications / Highlights</label>
               <input id="certificationsNote" type="text" value="${esc(state.contentDoc.certificationsNote)}" placeholder="e.g., Recent analytics certifications or availability" />
             </div>
-            <button type="submit" class="btn" style="padding: 10px 18px; background: #fff; color: #000; font-weight: 700;" ${state.busy ? "disabled" : ""}>
+            <button type="submit" class="btn btn-primary" style="padding: 10px 18px;" ${state.busy ? "disabled" : ""}>
               ${state.busy ? "Saving..." : "Save to Firestore"}
             </button>
             ${state.contentDoc.updatedAt ? `<span class="muted" style="margin-left: 14px;">Last saved: ${esc(formatDate(state.contentDoc.updatedAt))}</span>` : ""}
@@ -1285,7 +1542,11 @@
             <div class="modal-body">
               <div class="modal-label">
                 <span>Inquiry</span>
-                <button type="button" class="copy-btn" id="copyMsgBtn">Copy</button>
+                <div style="display: flex; gap: 8px;">
+                  <a class="btn btn-primary" href="${buildMailto(m)}">Reply via Email</a>
+                  <button type="button" class="copy-btn" id="copyEmailBtn">Copy Email</button>
+                  <button type="button" class="copy-btn" id="copyMsgBtn">Copy Text</button>
+                </div>
               </div>
               <pre class="modal-pre">${esc(safeStr(m.message))}</pre>
             </div>
@@ -1306,9 +1567,11 @@
         return;
       }
 
+      const unreadCount = state.messages.filter((m) => !m.read).length;
       const navItems = [
         { id: "dashboard", label: "Dashboard" },
-        { id: "messages", label: "Messages" },
+        { id: "projects", label: "Projects", count: state.projects.length },
+        { id: "messages", label: "Messages", count: unreadCount },
         { id: "visits", label: "Visits" },
         { id: "content", label: "Site Content" },
         { id: "logs", label: "Session Logs" },
@@ -1316,11 +1579,14 @@
 
       const titles = {
         dashboard: "Dashboard",
+        projects: "Projects",
         messages: "Messages",
         visits: "Visits",
         content: "Site Content",
         logs: "Session Logs",
       };
+
+      const showSearch = state.tab === "messages" || state.tab === "visits";
 
       root.innerHTML = `
         <div class="admin-root ${state.sidebarHidden ? "no-sidebar" : ""}">
@@ -1340,7 +1606,8 @@
                     class="sidebar-link ${state.tab === item.id ? "active" : ""}"
                     data-nav="${item.id}"
                   >
-                    ${item.label}
+                    <span>${item.label}</span>
+                    ${item.count ? `<span class="nav-pill">${item.count}</span>` : ""}
                   </button>
                 `
               )
@@ -1356,9 +1623,22 @@
           </aside>
 
           <main class="admin-main">
-            <h1 class="page-title">${titles[state.tab] || "Dashboard"}</h1>
+            <div class="page-header">
+              <h1 class="page-title">${titles[state.tab] || "Dashboard"}</h1>
+              ${
+                showSearch
+                  ? `
+                    <div class="toolbar">
+                      <input type="search" class="search-input" id="searchInput" value="${esc(state.searchQuery)}" placeholder="Search ${state.tab}..." />
+                      <button type="button" class="btn" id="exportCsvBtn">Export CSV</button>
+                    </div>
+                  `
+                  : ""
+              }
+            </div>
             ${state.loadError ? `<div class="error-banner">${esc(state.loadError)}</div>` : ""}
             ${state.tab === "dashboard" ? renderDashboard() : ""}
+            ${state.tab === "projects" ? renderProjectsTab() : ""}
             ${state.tab === "messages" ? renderMessages() : ""}
             ${state.tab === "visits" ? renderVisits() : ""}
             ${state.tab === "content" ? renderContentTab() : ""}
@@ -1411,6 +1691,7 @@
       document.querySelectorAll("[data-nav]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.tab = btn.getAttribute("data-nav");
+          state.searchQuery = "";
           render();
         });
       });
@@ -1418,6 +1699,104 @@
       document.getElementById("signOutBtn")?.addEventListener("click", async () => {
         try { localStorage.removeItem("pj_admin"); } catch {}
         await signOut(auth);
+      });
+
+      document.getElementById("searchInput")?.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        render();
+        const inp = document.getElementById("searchInput");
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      });
+
+      document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
+        if (state.tab === "messages") {
+          exportCsv(
+            "priya-messages.csv",
+            ["First Name", "Last Name", "Email", "Company", "Industry", "Message", "Read", "Date"],
+            state.messages.map((m) => [
+              m.firstName, m.lastName, m.email, m.company, m.industry, m.message, m.read ? "Read" : "New", formatDate(m.createdAt),
+            ])
+          );
+        } else if (state.tab === "visits") {
+          exportCsv(
+            "priya-visits.csv",
+            ["Type", "Path/Event", "Location", "Device", "OS", "Browser", "Referrer", "Date"],
+            state.visits.map((v) => [
+              v.type, v.type === "event" ? v.name : v.path, locationLabel(v), v.device, v.os, v.browser, v.refHost, formatDate(v.ts),
+            ])
+          );
+        }
+      });
+
+      // Project image preview & publish
+      document.getElementById("projFile")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.projectImagePreview = String(reader.result || "");
+          render();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("projectForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.busy) return;
+        const title = document.getElementById("projTitle").value.trim();
+        const category = document.getElementById("projCategory").value.trim();
+        const tools = document.getElementById("projTools").value.trim();
+        const link = document.getElementById("projLink").value.trim();
+        const description = document.getElementById("projDesc").value.trim();
+        const image = state.projectImagePreview;
+
+        if (!title || !category || !tools || !link || !description || !image) {
+          alert("All fields including project photo are required.");
+          return;
+        }
+
+        state.busy = true;
+        render();
+        try {
+          await addDoc(collection(db, "projects"), {
+            title,
+            category,
+            tools,
+            link,
+            description,
+            image,
+            createdAt: serverTimestamp(),
+          });
+          state.projectImagePreview = "";
+          alert("Project published to portfolio!");
+        } catch (err) {
+          alert("Failed to publish project: " + (err?.message || "check Firestore rules"));
+        } finally {
+          state.busy = false;
+          render();
+        }
+      });
+
+      document.querySelectorAll("[data-del-proj]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (state.busy) return;
+          const id = btn.getAttribute("data-del-proj");
+          if (!window.confirm("Delete this project from portfolio?")) return;
+          state.busy = true;
+          render();
+          try {
+            await deleteDoc(doc(db, "projects", id));
+            state.projects = state.projects.filter((p) => p.id !== id);
+          } catch {
+            alert("Delete failed. Check Firestore rules.");
+          } finally {
+            state.busy = false;
+            render();
+          }
+        });
       });
 
       // Calendar handlers
@@ -1484,7 +1863,7 @@
           try {
             await updateDoc(doc(db, "messages", id), { read: !item.read });
             item.read = !item.read;
-          } catch (e) {
+          } catch {
             alert("Could not update message status.");
           } finally {
             state.busy = false;
@@ -1503,7 +1882,7 @@
             await deleteDoc(doc(db, "messages", id));
             state.messages = state.messages.filter((m) => m.id !== id);
             if (state.selectedMessage?.id === id) state.selectedMessage = null;
-          } catch (e) {
+          } catch {
             alert("Delete failed. Check Firestore rules.");
           } finally {
             state.busy = false;
@@ -1528,6 +1907,11 @@
           navigator.clipboard?.writeText(state.selectedMessage.message).catch(() => {});
         }
       });
+      document.getElementById("copyEmailBtn")?.addEventListener("click", () => {
+        if (state.selectedMessage?.email) {
+          navigator.clipboard?.writeText(state.selectedMessage.email).catch(() => {});
+        }
+      });
 
       // Site content save
       document.getElementById("contentForm")?.addEventListener("submit", async (e) => {
@@ -1546,7 +1930,7 @@
           );
           state.contentDoc = { projectsNote, skillsNote, certificationsNote, updatedAt: Date.now() };
           alert("Saved to content/site.");
-        } catch (err) {
+        } catch {
           alert("Save failed. Check Firestore rules for content/site.");
         } finally {
           state.busy = false;
